@@ -52,6 +52,7 @@ import {
 } from "@macrohard-todo/core";
 import { ActionSheet } from "../src/components/ActionSheet";
 import { DraggableListSection } from "../src/components/DraggableListSection";
+import { GlassCanvas } from "../src/components/GlassCanvas";
 import { NameCard } from "../src/components/NameCard";
 import { useI18n } from "../src/hooks/useI18n";
 import { useMobileStore } from "../src/store/useMobileStore";
@@ -240,10 +241,10 @@ export default function ListsHomeScreen() {
   };
 
   return (
-    <View
+    <GlassCanvas
       style={[
         styles.container,
-        { backgroundColor: palette.bg, paddingTop: insets.top },
+        { paddingTop: insets.top },
       ]}
     >
       {/* 顶部用户栏 + 搜索 */}
@@ -549,7 +550,7 @@ export default function ListsHomeScreen() {
           />
         </Pressable>
       </Modal>
-    </View>
+    </GlassCanvas>
   );
 }
 

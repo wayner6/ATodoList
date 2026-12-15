@@ -54,11 +54,17 @@ import {
   profileDisplay,
   todayISO,
   weekStartsOnLabel,
+  type AccentColorPreset,
+  type FontSizePreset,
+  type GlassBackdrop,
+  type GlassIntensity,
   type MessageKey,
   type MyDayRolloverMode,
   type ToggleableSmartViewId,
+  type UiDensity,
 } from "@macrohard-todo/core";
 import { ActionSheet } from "../../src/components/ActionSheet";
+import { GlassCanvas } from "../../src/components/GlassCanvas";
 import { useI18n } from "../../src/hooks/useI18n";
 import {
   ensureNotificationPermissionWithAlert,
@@ -88,6 +94,58 @@ const THEME_OPTIONS: readonly {
   { value: "system", labelKey: "theme.system" },
 ];
 
+const BACKDROP_OPTIONS: readonly {
+  value: GlassBackdrop;
+  labelKey: MessageKey;
+  color: string;
+}[] = [
+  { value: "mist", labelKey: "settings.backdrop.mist", color: "#bfdbfe" },
+  { value: "aurora", labelKey: "settings.backdrop.aurora", color: "#c4b5fd" },
+  { value: "warm", labelKey: "settings.backdrop.warm", color: "#fed7aa" },
+  { value: "sage", labelKey: "settings.backdrop.sage", color: "#a7f3d0" },
+  { value: "minimal", labelKey: "settings.backdrop.minimal", color: "#cbd5e1" },
+];
+
+const GLASS_INTENSITY_OPTIONS: readonly {
+  value: GlassIntensity;
+  labelKey: MessageKey;
+}[] = [
+  { value: "subtle", labelKey: "settings.glass.subtle" },
+  { value: "balanced", labelKey: "settings.glass.balanced" },
+  { value: "vivid", labelKey: "settings.glass.vivid" },
+];
+
+const ACCENT_OPTIONS: readonly {
+  value: AccentColorPreset;
+  labelKey: MessageKey;
+  color: string;
+}[] = [
+  { value: "sapphire", labelKey: "settings.accent.sapphire", color: "#0a84ff" },
+  { value: "emerald", labelKey: "settings.accent.emerald", color: "#10b981" },
+  { value: "violet", labelKey: "settings.accent.violet", color: "#7c3aed" },
+  { value: "amber", labelKey: "settings.accent.amber", color: "#d97706" },
+  { value: "rose", labelKey: "settings.accent.rose", color: "#e11d48" },
+  { value: "teal", labelKey: "settings.accent.teal", color: "#0d9488" },
+];
+
+const FONT_SIZE_OPTIONS: readonly {
+  value: FontSizePreset;
+  labelKey: MessageKey;
+}[] = [
+  { value: "small", labelKey: "settings.fontSize.small" },
+  { value: "medium", labelKey: "settings.fontSize.medium" },
+  { value: "large", labelKey: "settings.fontSize.large" },
+];
+
+const DENSITY_OPTIONS: readonly {
+  value: UiDensity;
+  labelKey: MessageKey;
+}[] = [
+  { value: "compact", labelKey: "settings.density.compact" },
+  { value: "comfortable", labelKey: "settings.density.comfortable" },
+  { value: "spacious", labelKey: "settings.density.spacious" },
+];
+
 const SMART_LIST_ITEMS: {
   id: ToggleableSmartViewId;
   labelKey: MessageKey;
@@ -102,7 +160,7 @@ const SMART_LIST_ITEMS: {
 ];
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.1.0";
-const REPO_URL = "https://github.com/lei-ctyh/MacroHardTodo";
+const REPO_URL = "https://github.com/wayner6/ATodoList";
 const CHANGELOG_URL = `${REPO_URL}/blob/master/CHANGELOG.md`;
 const BUG_REPORT_URL = `${REPO_URL}/issues/new?template=bug_report.yml`;
 const FEATURE_REQUEST_URL = `${REPO_URL}/issues/new?template=feature_request.yml`;
@@ -370,7 +428,7 @@ export default function SettingsScreen() {
         : t("language.system");
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.bgGrouped }]}>
+    <GlassCanvas style={styles.container}>
       {/* 标准 iOS Page Sheet 顶部栏（iOS 抽屉自带顶部避让，不叠加 insets.top） */}
       <View
         style={[
@@ -499,11 +557,19 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
-        {/* 3. 主题 */}
+        {/* 3. 主题与毛玻璃外观 */}
         <Text style={[styles.sectionHeader, { color: palette.textSecondary }]}>
           {t("settings.section.theme")}
         </Text>
-        <View style={[styles.groupCard, { backgroundColor: palette.card }]}>
+        <View
+          style={[
+            styles.groupCard,
+            {
+              backgroundColor: palette.card,
+              borderColor: palette.glassCardBorder,
+            },
+          ]}
+        >
           {THEME_OPTIONS.map((opt, idx) => {
             const selected = settings.theme === opt.value;
             const last = idx === THEME_OPTIONS.length - 1;
@@ -526,6 +592,226 @@ export default function SettingsScreen() {
               </Pressable>
             );
           })}
+        </View>
+
+        <View
+          style={[
+            styles.groupCard,
+            {
+              backgroundColor: palette.card,
+              borderColor: palette.glassCardBorder,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.appearanceRow,
+              { borderBottomColor: palette.border },
+            ]}
+          >
+            <Text style={[styles.appearanceTitle, { color: palette.text }]}>
+              {t("settings.glassBackdrop")}
+            </Text>
+            <View style={styles.swatchWrap}>
+              {BACKDROP_OPTIONS.map((opt) => {
+                const active = (settings.glassBackdrop ?? "mist") === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => updateSettings({ glassBackdrop: opt.value })}
+                    style={[
+                      styles.swatchPill,
+                      {
+                        borderColor: active ? palette.accent : palette.border,
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.swatchDot,
+                        { backgroundColor: opt.color },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.swatchLabel,
+                        { color: active ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {t(opt.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.appearanceRow,
+              { borderBottomColor: palette.border },
+            ]}
+          >
+            <Text style={[styles.appearanceTitle, { color: palette.text }]}>
+              {t("settings.accentColor")}
+            </Text>
+            <View style={styles.swatchWrap}>
+              {ACCENT_OPTIONS.map((opt) => {
+                const active =
+                  (settings.accentColor ?? "sapphire") === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => updateSettings({ accentColor: opt.value })}
+                    style={[
+                      styles.swatchPill,
+                      {
+                        borderColor: active ? palette.accent : palette.border,
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.swatchDot,
+                        { backgroundColor: opt.color },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.swatchLabel,
+                        { color: active ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {t(opt.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.appearanceRow,
+              { borderBottomColor: palette.border },
+            ]}
+          >
+            <Text style={[styles.appearanceTitle, { color: palette.text }]}>
+              {t("settings.glassIntensity")}
+            </Text>
+            <View style={styles.segRow}>
+              {GLASS_INTENSITY_OPTIONS.map((opt) => {
+                const active =
+                  (settings.glassIntensity ?? "balanced") === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => updateSettings({ glassIntensity: opt.value })}
+                    style={[
+                      styles.segPill,
+                      {
+                        borderColor: active ? palette.accent : palette.border,
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.swatchLabel,
+                        { color: active ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {t(opt.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.appearanceRow,
+              { borderBottomColor: palette.border },
+            ]}
+          >
+            <Text style={[styles.appearanceTitle, { color: palette.text }]}>
+              {t("settings.fontSize")}
+            </Text>
+            <View style={styles.segRow}>
+              {FONT_SIZE_OPTIONS.map((opt) => {
+                const active = (settings.fontSize ?? "medium") === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => updateSettings({ fontSize: opt.value })}
+                    style={[
+                      styles.segPill,
+                      {
+                        borderColor: active ? palette.accent : palette.border,
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.swatchLabel,
+                        { color: active ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {t(opt.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={[styles.appearanceRow, { borderBottomWidth: 0 }]}>
+            <Text style={[styles.appearanceTitle, { color: palette.text }]}>
+              {t("settings.uiDensity")}
+            </Text>
+            <View style={styles.segRow}>
+              {DENSITY_OPTIONS.map((opt) => {
+                const active =
+                  (settings.uiDensity ?? "comfortable") === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => updateSettings({ uiDensity: opt.value })}
+                    style={[
+                      styles.segPill,
+                      {
+                        borderColor: active ? palette.accent : palette.border,
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.swatchLabel,
+                        { color: active ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {t(opt.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </View>
 
         {/* 4. 智能列表 */}
@@ -996,7 +1282,7 @@ export default function SettingsScreen() {
         }))}
         onClose={() => setRolloverSheetOpen(false)}
       />
-    </View>
+    </GlassCanvas>
   );
 }
 
@@ -1073,7 +1359,11 @@ const styles = StyleSheet.create({
   profileCard: {
     alignItems: "center",
     paddingTop: 22,
+    marginHorizontal: 14,
+    marginTop: 14,
     marginBottom: 16,
+    borderRadius: 18,
+    overflow: "hidden",
   },
   profileTap: {
     alignItems: "center",
@@ -1117,7 +1407,59 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   groupCard: {
+    marginHorizontal: 14,
     marginBottom: 16,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "transparent",
+    overflow: "hidden",
+  },
+  appearanceRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  appearanceTitle: {
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  swatchWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  swatchPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1.5,
+  },
+  swatchDot: {
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: "rgba(15,23,42,0.12)",
+  },
+  swatchLabel: {
+    fontSize: 12.5,
+    fontWeight: "600",
+  },
+  segRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  segPill: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1.5,
   },
   switchRow: {
     flexDirection: "row",

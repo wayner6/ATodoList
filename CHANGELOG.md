@@ -5,6 +5,14 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-15
+
+Android 与 iOS 手机端同步升级为桌面端同源「毛玻璃通透风」视觉系统与可视化外观自定义面板。
+
+### Added
+- **手机端（iOS & Android）「毛玻璃通透风」全面同步**：重构 `usePalette()` 色板并引入 `GlassCanvas` 柔和渐变画布，首页、设置页与任务卡片全面升级为 16px/18px 圆角磨砂玻璃卡片（支持浅色与深色双模式）。
+- **手机端设置页新增 5 项实时外观定制**：支持与桌面端完全一致的画布氛围色（冷雾蓝 / 极光紫 / 暖阳米 / 清新青 / 纯净灰）、6 种全局强调色、3 档毛玻璃通透度、3 档字体大小与 3 档列表密度实时调节，并将移动端关于页仓库链接同步更新为 `wayner6/ATodoList`。
+
 ## [0.4.0] - 2026-12-15
 
 桌面端全新「毛玻璃通透风」UI 重构、一体化无边框顶栏与可视化外观/启动设置面板，以及全端数据安全、WebDAV 同步并发与跨端稳定性全面修复。

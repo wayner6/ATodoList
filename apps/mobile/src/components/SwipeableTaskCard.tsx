@@ -392,7 +392,15 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
   const isDone = (!isEvent && task.completed) || isPastEvent;
 
   return (
-    <View style={styles.wrapper}>
+    <View
+      style={[
+        styles.wrapper,
+        {
+          marginBottom: palette.cardGap,
+          borderColor: palette.glassCardBorder,
+        },
+      ]}
+    >
       <ReanimatedSwipeable
         ref={swipeRef}
         overshootLeft={false}
@@ -408,7 +416,10 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
         <Pressable
           style={[
             styles.card,
-            { backgroundColor: palette.card },
+            {
+              backgroundColor: palette.card,
+              paddingVertical: palette.cardPaddingV,
+            },
             recurringOverdue && {
               borderBottomWidth: 2,
               borderBottomColor: palette.dark ? "#8b6d1f" : "#d99a1e",
@@ -456,7 +467,11 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
               numberOfLines={2}
               style={[
                 styles.title,
-                { color: isDone ? palette.textMuted : palette.text },
+                {
+                  color: isDone ? palette.textMuted : palette.text,
+                  fontSize: Math.round(15.5 * palette.fontScale),
+                  lineHeight: Math.round(21.5 * palette.fontScale),
+                },
                 isDone && styles.titleDone,
               ]}
             >
@@ -495,14 +510,20 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 5,
-    borderRadius: 10,
+    marginBottom: 7,
+    borderRadius: 16,
+    borderWidth: 1,
     overflow: "hidden",
+    shadowColor: "#0f172a",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
   },
   card: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     paddingVertical: 13,
     gap: 12,
   },
