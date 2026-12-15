@@ -31,7 +31,7 @@ export type { McpDeps } from "./mcp-tools";
 
 const SERVER_INFO = {
   name: "todo-mcp",
-  version: process.env.npm_package_version || "0.4.1",
+  version: process.env.npm_package_version || "0.4.2",
 } as const;
 const DEFAULT_HTTP_PORT = 8787;
 const MAX_BODY_BYTES = 1_000_000;

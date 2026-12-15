@@ -5,6 +5,13 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-12-15
+
+修复 GitHub Actions 云端打包 Android APK 缺少 CMake 3.31.6 的构建环境问题，完整发布全平台毛玻璃新版。
+
+### Fixed
+- **修复 Android 云端打包环境**：在 `release.yml` 与 `mobile-release.yml` 中自动安装 Android SDK `cmake;3.31.6`，解决 React Native 0.88 编译失败问题，并同步修正 Release 说明中的 iOS 侧载文档链接。
+
 ## [0.4.1] - 2026-12-15
 
 Android 与 iOS 手机端同步升级为桌面端同源「毛玻璃通透风」视觉系统与可视化外观自定义面板。
