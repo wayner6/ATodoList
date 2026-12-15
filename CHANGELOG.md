@@ -5,6 +5,14 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.4] - 2026-12-15
+
+修复桌面端 CI 构建测试缺少移动端加密依赖包的问题，并完善 GitHub Release 自动公开与仓库链接配置。
+
+### Fixed
+- **修复桌面端 CI 测试依赖缺失**：在根 `package.json` 的 `devDependencies` 中补充 `@noble/hashes` 与 `@noble/ciphers`，确保仅执行根 `npm ci` 的 Windows / Linux / macOS 打包任务也能顺利通过共享 MHT1 加密黄金向量测试。
+- **完善自动发布流程**：在 `.github/workflows/release.yml` 中修正剩余仓库链接，并在全平台产物校验完成后自动取消草稿状态公开 Release。
+
 ## [0.4.3] - 2026-12-15
 
 手机端（iOS & Android）全页面毛玻璃视觉统一、新增启动默认页面设置，并正式补齐与桌面端互通的 WebDAV MHT1 端到端加密（Argon2id + AES-256-GCM）。

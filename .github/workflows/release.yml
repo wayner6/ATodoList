@@ -104,7 +104,7 @@ jobs:
 
           > **安全提示**：开源项目暂未购买商业代码签名证书。Windows 首次运行若弹出 SmartScreen 拦截，请点击「更多信息」→「仍要运行」；macOS 若提示无法验证开发者，请在「系统设置 → 隐私与安全性」中点击「仍要打开」。所有产物均由 GitHub Actions 公开源码自动构建，可通过附件 `SHA256SUMS.txt` 校验完整性。
 
-          完整变更记录见 [CHANGELOG.md](https://github.com/lei-ctyh/MacroHardTodo/blob/master/CHANGELOG.md)。
+          完整变更记录见 [CHANGELOG.md](https://github.com/wayner6/ATodoList/blob/master/CHANGELOG.md)。
           EOF
           } > release-body.md
 
@@ -198,7 +198,7 @@ jobs:
             "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x appimagetool-x86_64.AppImage
           OUT="MacroHard.Todo_${VER}_amd64.AppImage"
-          UPD_INFO="gh-releases-zsync|${{ github.repository_owner }}|MacroHardTodo|latest|MacroHard.Todo_*_amd64.AppImage.zsync"
+          UPD_INFO="gh-releases-zsync|${{ github.repository_owner }}|ATodoList|latest|MacroHard.Todo_*_amd64.AppImage.zsync"
           ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run \
             -u "${UPD_INFO}" "${APPDIR}" "${OUT}"
           test -f "${OUT}"
@@ -390,3 +390,4 @@ jobs:
           (cd release-assets && sha256sum * > ../SHA256SUMS.txt)
           cat SHA256SUMS.txt
           gh release upload "${TAG}" SHA256SUMS.txt -R "${{ github.repository }}" --clobber
+          gh release edit "${TAG}" --draft=false -R "${{ github.repository }}"

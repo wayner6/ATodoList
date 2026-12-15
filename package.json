@@ -1,7 +1,7 @@
 {
   "name": "macrohard-todo",
   "private": true,
-  "version": "0.4.3",
+  "version": "0.4.4",
   "type": "module",
   "license": "MIT",
   "workspaces": [
@@ -30,6 +30,8 @@
     "agent:typecheck": "npm --workspace macrohard-todo-mcp run typecheck"
   },
   "devDependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
     "@vitest/coverage-v8": "^3.2.7",
     "sharp": "^0.35.6",
     "typescript": "^5.7.2",
