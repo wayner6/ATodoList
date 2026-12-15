@@ -33,6 +33,7 @@ export default function RootLayout() {
   const webdavUrl = useMobileStore((s) => s.db.settings.webdavUrl);
   const webdavUser = useMobileStore((s) => s.db.settings.webdavUser);
   const handledNotifIdRef = useRef<string | null>(null);
+  const startupNavDoneRef = useRef(false);
 
   const openTaskFromResponse = useCallback(
     (response: Notifications.NotificationResponse | null | undefined) => {
@@ -104,7 +105,32 @@ export default function RootLayout() {
     if (!ready) return;
     void syncNotificationsAndBadgeNow(useMobileStore.getState().db);
     void Notifications.getLastNotificationResponseAsync()
-      .then((res) => openTaskFromResponse(res))
+      .then((res) => {
+        if (res) {
+          openTaskFromResponse(res);
+          return;
+        }
+        if (startupNavDoneRef.current) return;
+        startupNavDoneRef.current = true;
+        const st = useMobileStore.getState();
+        const startup = st.db.settings.startupView;
+        if (!startup || startup === "myday") return;
+        if (startup === "planned" || startup === "calendar" || startup === "all") {
+          router.push(`/list/smart:${startup}`);
+          return;
+        }
+        if (startup === "last" && st.db.settings.lastViewKey) {
+          const key = st.db.settings.lastViewKey;
+          if (key.startsWith("list:")) {
+            const listId = key.slice(5);
+            if (st.db.lists.some((l) => l.id === listId && !l.deletedAt)) {
+              router.push(`/list/${key}`);
+            }
+          } else if (key.startsWith("smart:")) {
+            router.push(`/list/${key}`);
+          }
+        }
+      })
       .catch(() => {});
 
     const sub = Notifications.addNotificationResponseReceivedListener((res) => {

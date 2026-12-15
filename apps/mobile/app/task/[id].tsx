@@ -91,6 +91,7 @@ import {
 } from "../../src/adapter/mobileAdapter";
 import { ActionSheet } from "../../src/components/ActionSheet";
 import { BottomSheetOverlay } from "../../src/components/BottomSheetOverlay";
+import { GlassCanvas } from "../../src/components/GlassCanvas";
 import { SchedulePickerSheet } from "../../src/components/SchedulePickerSheet";
 import { DraggableStepList } from "../../src/components/DraggableStepList";
 import { MarkdownView } from "../../src/components/MarkdownView";
@@ -497,7 +498,7 @@ export default function TaskDetailScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: palette.bg }]}>
+    <GlassCanvas style={styles.container}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior="padding"
@@ -1652,7 +1653,7 @@ export default function TaskDetailScreen() {
           ) : null}
         </View>
       </Modal>
-    </View>
+    </GlassCanvas>
   );
 }
 

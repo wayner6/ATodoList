@@ -213,6 +213,18 @@ export default function TaskListScreen() {
   }>();
   const insets = useSafeAreaInsets();
   const palette = usePalette();
+  const updateSettings = useMobileStore((s) => s.updateSettings);
+
+  useEffect(() => {
+    if (!id) return;
+    const st = useMobileStore.getState();
+    if (
+      st.db.settings.startupView === "last" &&
+      st.db.settings.lastViewKey !== id
+    ) {
+      updateSettings({ lastViewKey: id });
+    }
+  }, [id, updateSettings]);
   const { locale, t } = useI18n();
   const db = useMobileStore((s) => s.db);
   const sync = useMobileStore((s) => s.sync);
@@ -1617,8 +1629,13 @@ export default function TaskListScreen() {
     );
   }
 
+  const bgColors =
+    !theme?.color && !theme?.preset && !theme?.image
+      ? palette.gradientColors
+      : visual.colors;
+
   return (
-    <LinearGradient colors={visual.colors} style={styles.gradient}>
+    <LinearGradient colors={bgColors} style={styles.gradient}>
       {content}
     </LinearGradient>
   );

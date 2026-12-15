@@ -25,6 +25,7 @@ import {
   type Task,
 } from "@macrohard-todo/core";
 import { DatePickerSheet } from "../src/components/DatePickerSheet";
+import { GlassCanvas } from "../src/components/GlassCanvas";
 import { MoveToListSheet } from "../src/components/MoveToListSheet";
 import { SwipeableTaskCard } from "../src/components/SwipeableTaskCard";
 import { TaskActionSheet } from "../src/components/TaskActionSheet";
@@ -156,10 +157,10 @@ export default function SearchScreen() {
   const keyExtractor = useCallback((item: Task) => item.id, []);
 
   return (
-    <View
+    <GlassCanvas
       style={[
         styles.container,
-        { backgroundColor: palette.bgGrouped, paddingTop: insets.top },
+        { paddingTop: insets.top },
       ]}
     >
       <View
@@ -262,7 +263,7 @@ export default function SearchScreen() {
           }
         }}
       />
-    </View>
+    </GlassCanvas>
   );
 }
 

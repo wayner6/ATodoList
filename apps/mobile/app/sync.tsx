@@ -30,6 +30,7 @@ import {
   type MessageKey,
 } from "@macrohard-todo/core";
 import { mobileAdapter } from "../src/adapter/mobileAdapter";
+import { GlassCanvas } from "../src/components/GlassCanvas";
 import { useI18n } from "../src/hooks/useI18n";
 import { useMobileStore } from "../src/store/useMobileStore";
 import { usePalette } from "../src/theme/colors";
@@ -254,10 +255,8 @@ export default function SyncScreen() {
     : null;
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: palette.bgGrouped }]}
-      behavior="padding"
-    >
+    <GlassCanvas style={styles.container}>
+      <KeyboardAvoidingView style={styles.container} behavior="padding">
       <View
         style={[
           styles.header,
@@ -399,10 +398,8 @@ export default function SyncScreen() {
             </Pressable>
           </View>
 
-          {/* 端到端加密暂时隐藏（原生模块就绪前不开放）；
-              仅当历史设置已开启时展示，便于用户关闭。 */}
-          {settings.webdavEncrypt ? (
-            <>
+          {/* 端到端加密（MHT1: Argon2id + AES-256-GCM，与桌面端互通） */}
+          <>
               <View
                 style={[styles.divider, { backgroundColor: palette.border }]}
               />
@@ -464,8 +461,7 @@ export default function SyncScreen() {
                   </Pressable>
                 </View>
               ) : null}
-            </>
-          ) : null}
+          </>
         </View>
 
         {/* 统一状态栏 */}
@@ -577,7 +573,8 @@ export default function SyncScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </GlassCanvas>
   );
 }
 

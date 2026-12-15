@@ -16,6 +16,7 @@ import {
   activeLists,
   displayListName,
 } from "@macrohard-todo/core";
+import { GlassCanvas } from "../src/components/GlassCanvas";
 import { useI18n } from "../src/hooks/useI18n";
 import { usePalette } from "../src/theme/colors";
 import { useMobileStore } from "../src/store/useMobileStore";
@@ -63,10 +64,8 @@ export default function AddTaskScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <KeyboardAvoidingView
-        style={[styles.root, { backgroundColor: palette.bg }]}
-        behavior="padding"
-      >
+      <GlassCanvas style={styles.root}>
+        <KeyboardAvoidingView style={styles.root} behavior="padding">
         <View
           style={[
             styles.header,
@@ -123,7 +122,8 @@ export default function AddTaskScreen() {
             <Text style={styles.buttonText}>{t("common.save")}</Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </GlassCanvas>
     </>
   );
 }

@@ -1,6 +1,6 @@
 {
   "name": "@macrohard-todo/mobile",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "main": "./index.js",
   "scripts": {
@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@macrohard-todo/core": "file:../../packages/core",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.0",
     "date-fns": "^4.1.0",
     "expo": "~58.1.0",
     "expo-asset": "~58.0.21",

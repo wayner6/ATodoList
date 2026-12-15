@@ -60,6 +60,7 @@ import {
   type GlassIntensity,
   type MessageKey,
   type MyDayRolloverMode,
+  type StartupViewMode,
   type ToggleableSmartViewId,
   type UiDensity,
 } from "@macrohard-todo/core";
@@ -146,6 +147,17 @@ const DENSITY_OPTIONS: readonly {
   { value: "spacious", labelKey: "settings.density.spacious" },
 ];
 
+const STARTUP_VIEW_OPTIONS: readonly {
+  value: StartupViewMode;
+  labelKey: MessageKey;
+}[] = [
+  { value: "myday", labelKey: "settings.startupView.myday" },
+  { value: "planned", labelKey: "settings.startupView.planned" },
+  { value: "calendar", labelKey: "settings.startupView.calendar" },
+  { value: "all", labelKey: "settings.startupView.all" },
+  { value: "last", labelKey: "settings.startupView.last" },
+];
+
 const SMART_LIST_ITEMS: {
   id: ToggleableSmartViewId;
   labelKey: MessageKey;
@@ -204,6 +216,7 @@ export default function SettingsScreen() {
   const { avatarUri } = useAvatar();
 
   const profile = useMemo(() => profileDisplay(db), [db]);
+  const [startupSheetOpen, setStartupSheetOpen] = useState(false);
   const [starBannerVisible, setStarBannerVisible] = useState(true);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [dataBusy, setDataBusy] = useState<
@@ -537,6 +550,26 @@ export default function SettingsScreen() {
             <View style={styles.rowRight}>
               <Text style={{ color: palette.textSecondary, fontSize: 15 }}>
                 {weekStartsOnLabel(settings.weekStartsOn, locale)}
+              </Text>
+              <ChevronRight size={18} color={palette.textMuted} />
+            </View>
+          </Pressable>
+          <Pressable
+            style={[styles.linkRow, { borderBottomColor: palette.border }]}
+            onPress={() => setStartupSheetOpen(true)}
+          >
+            <Text style={[styles.rowLabel, { color: palette.text }]}>
+              {t("settings.startupView")}
+            </Text>
+            <View style={styles.rowRight}>
+              <Text style={{ color: palette.textSecondary, fontSize: 15 }}>
+                {t(
+                  (
+                    STARTUP_VIEW_OPTIONS.find(
+                      (o) => o.value === (settings.startupView ?? "myday"),
+                    ) ?? STARTUP_VIEW_OPTIONS[0]
+                  ).labelKey,
+                )}
               </Text>
               <ChevronRight size={18} color={palette.textMuted} />
             </View>
@@ -1281,6 +1314,17 @@ export default function SettingsScreen() {
           onPress: () => updateSettings({ myDayRollover: mode }),
         }))}
         onClose={() => setRolloverSheetOpen(false)}
+      />
+      <ActionSheet
+        visible={startupSheetOpen}
+        title={t("settings.startupView")}
+        items={STARTUP_VIEW_OPTIONS.map((opt) => ({
+          key: opt.value,
+          label: t(opt.labelKey),
+          accent: (settings.startupView ?? "myday") === opt.value,
+          onPress: () => updateSettings({ startupView: opt.value }),
+        }))}
+        onClose={() => setStartupSheetOpen(false)}
       />
     </GlassCanvas>
   );

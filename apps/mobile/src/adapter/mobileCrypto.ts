@@ -1,3 +1,5 @@
+import { argon2idAsync } from "@noble/hashes/argon2.js";
+import { gcm } from "@noble/ciphers/aes.js";
 import {
   MHT1_ARGON2_PARAMS,
   MHT1_NONCE_LEN,
@@ -26,9 +28,39 @@ export interface NativeMht1Engine {
   ): Promise<Uint8Array>;
 }
 
-let registeredEngine: NativeMht1Engine | null = null;
+function secureRandomBytes(length: number): Uint8Array {
+  const out = new Uint8Array(length);
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === "function") {
+    cryptoObj.getRandomValues(out);
+    return out;
+  }
+  throw new Error("Secure random generator (crypto.getRandomValues) is unavailable.");
+}
 
-/** 在 Phase 2 接入原生 Argon2id + AES-256-GCM 模块后注册 */
+const DEFAULT_MHT1_ENGINE: NativeMht1Engine = {
+  randomBytes: async (length) => secureRandomBytes(length),
+  argon2id: async (passphrase, salt, params) =>
+    argon2idAsync(utf8ToBytes(passphrase), salt, {
+      m: params.memoryKiB,
+      t: params.iterations,
+      p: params.parallelism,
+      dkLen: params.hashLen,
+    }),
+  aes256GcmEncrypt: async (key, nonce, plaintext) =>
+    gcm(key, nonce).encrypt(plaintext),
+  aes256GcmDecrypt: async (key, nonce, ciphertext) => {
+    try {
+      return gcm(key, nonce).decrypt(ciphertext);
+    } catch {
+      throw new Error(t("sync.errInvalidDecrypted"));
+    }
+  },
+};
+
+let registeredEngine: NativeMht1Engine = DEFAULT_MHT1_ENGINE;
+
+/** 注册自定义/原生 Argon2id + AES-256-GCM 引擎（默认已内置与桌面端互通的纯 TS 引擎） */
 export function registerNativeMht1Engine(engine: NativeMht1Engine): void {
   registeredEngine = engine;
 }

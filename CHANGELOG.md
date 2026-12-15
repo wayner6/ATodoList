@@ -5,6 +5,15 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-12-15
+
+手机端（iOS & Android）全页面毛玻璃视觉统一、新增启动默认页面设置，并正式补齐与桌面端互通的 WebDAV MHT1 端到端加密（Argon2id + AES-256-GCM）。
+
+### Added
+- **手机端 WebDAV 端到端加密（MHT1）全端互通**：在 `apps/mobile` 接入纯 TypeScript 的 `@noble/hashes`（`argon2idAsync`）与 `@noble/ciphers`（AES-256-GCM）并注册为默认 MHT1 加密引擎，通过共享黄金向量字节级校验，同步页面正式开放 AES-256 端到端加密开关，实现 Windows / macOS / Linux / Android / iOS 全平台加密同步互通。
+- **手机端全页面毛玻璃画布统一**：为任务列表页（无自定义壁纸/配色时）、任务详情页、搜索页、同步页与小组件快速添加页全面接入 `GlassCanvas` 柔和渐变画布。
+- **手机端新增「启动默认页面」设置**：支持设置启动默认进入「我的一天 / 计划内 / 日历 / 所有任务 / 记住上次页面」，与桌面端体验一致。
+
 ## [0.4.2] - 2026-12-15
 
 修复 GitHub Actions 云端打包 Android APK 缺少 CMake 3.31.6 的构建环境问题，完整发布全平台毛玻璃新版。
