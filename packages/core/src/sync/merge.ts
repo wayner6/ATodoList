@@ -132,7 +132,11 @@ export function mergeDB(local: DB, remote: DB): MergeOutcome {
   );
   const tasks = sortByOrder(
     purgeTombstones(dedupeOccurrences(mergeTasks(local.tasks ?? [], remote.tasks ?? [])), now),
-  );
+  ).map((t) => ({
+    ...t,
+    steps: purgeTombstones(t.steps ?? [], now),
+    attachments: purgeTombstones(t.attachments ?? [], now),
+  }));
   const shared = mergeShared(local.shared ?? {}, remote.shared ?? {});
 
   const merged: DB = {
@@ -150,16 +154,20 @@ export function mergeDB(local: DB, remote: DB): MergeOutcome {
 
 /** 用于判断同步是否有实际变化的稳定指纹 */
 export function fingerprint(db: DB): string {
+  const sortedShared: DB["shared"] = {};
+  for (const key of Object.keys(db.shared ?? {}).sort((a, b) => a.localeCompare(b))) {
+    sortedShared[key] = db.shared[key];
+  }
   return JSON.stringify({
     lists: [...db.lists].sort((a, b) => a.id.localeCompare(b.id)),
     groups: [...(db.groups ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
     tasks: [...db.tasks]
       .sort((a, b) => a.id.localeCompare(b.id))
-      .map((t) => ({
-        ...t,
-        steps: [...t.steps].sort((x, y) => x.id.localeCompare(y.id)),
-        attachments: [...(t.attachments ?? [])].sort((x, y) => x.id.localeCompare(y.id)),
+      .map(({ steps, attachments, ...rest }) => ({
+        ...rest,
+        steps: [...(steps ?? [])].sort((x, y) => x.id.localeCompare(y.id)),
+        attachments: [...(attachments ?? [])].sort((x, y) => x.id.localeCompare(y.id)),
       })),
-    shared: db.shared,
+    shared: sortedShared,
   });
 }

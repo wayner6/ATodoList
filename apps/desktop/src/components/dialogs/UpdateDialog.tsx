@@ -39,8 +39,10 @@ export function UpdateDialog({ info, onClose }: UpdateDialogProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     let unlisten: (() => void) | undefined;
     void listen<ProgressPayload>("update:download-progress", (event) => {
+      if (!active) return;
       const p = event.payload;
       setProgress({ downloaded: p.downloaded, total: p.total });
       if (p.stage === "verifying") {
@@ -50,10 +52,17 @@ export function UpdateDialog({ info, onClose }: UpdateDialogProps) {
       }
     })
       .then((fn) => {
+        if (!active) {
+          fn();
+          return;
+        }
         unlisten = fn;
       })
       .catch(() => {});
-    return () => unlisten?.();
+    return () => {
+      active = false;
+      unlisten?.();
+    };
   }, []);
 
   const notes = extractReleaseNotes(info.release.body);

@@ -368,7 +368,7 @@ export function createToolSpecs(deps: McpDeps = {}): ToolSpec[] {
       "Create a new task list, optionally inside an existing group. The user is asked to confirm first; nothing is written unless they accept. Names are unique case-insensitively.",
       z
         .object({
-          name: z.string().min(1),
+          name: z.string().trim().min(1).max(100),
           groupId: z.string().min(1).optional(),
         })
         .strict(),
@@ -402,7 +402,7 @@ export function createToolSpecs(deps: McpDeps = {}): ToolSpec[] {
     makeSpec(
       "todo_create_group",
       "Create a new task group for organizing lists. The user is asked to confirm first; nothing is written unless they accept. Names are unique case-insensitively.",
-      z.object({ name: z.string().min(1) }).strict(),
+      z.object({ name: z.string().trim().min(1).max(100) }).strict(),
       async (args, context) => {
         try {
           loadConfig(resolveEnv(deps));
@@ -597,7 +597,9 @@ export function createToolSpecs(deps: McpDeps = {}): ToolSpec[] {
           (db, agentId, config) => {
             const patch: TaskPatch = {};
             if (args.title !== undefined) patch.title = args.title;
-            if (args.notes !== undefined) patch.notes = args.notes;
+            if (args.notes !== undefined) {
+              patch.notes = args.notes === "" ? null : args.notes;
+            }
             if (args.startDate !== undefined) patch.startDate = args.startDate;
             if (args.startTime !== undefined) patch.startTime = args.startTime;
             if (args.dueDate !== undefined) patch.dueDate = args.dueDate;

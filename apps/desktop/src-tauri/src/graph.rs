@@ -1,16 +1,50 @@
 use crate::msg;
 use serde_json::{json, Value};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 const AUTH: &str = "https://login.microsoftonline.com/common/oauth2/v2.0";
 const GRAPH: &str = "https://graph.microsoft.com/v1.0";
+const GRAPH_HOST: &str = "graph.microsoft.com";
 const SCOPE: &str = "offline_access Tasks.Read";
 
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
+static GRAPH_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+
+fn client() -> Result<&'static reqwest::Client, String> {
+    if let Some(c) = GRAPH_CLIENT.get() {
+        return Ok(c);
+    }
+    let built = reqwest::Client::builder()
         .timeout(Duration::from_secs(40))
         .build()
-        .map_err(|e| format!("{}: {e}", msg("HTTP 客户端创建失败", "Failed to create HTTP client")))
+        .map_err(|e| {
+            format!(
+                "{}: {e}",
+                msg("HTTP 客户端创建失败", "Failed to create HTTP client")
+            )
+        })?;
+    Ok(GRAPH_CLIENT.get_or_init(|| built))
+}
+
+fn validate_graph_url(raw: &str) -> Result<reqwest::Url, String> {
+    let url = reqwest::Url::parse(raw)
+        .map_err(|_| msg("无效的 Graph 接口地址", "Invalid Graph API URL").to_string())?;
+    if url.scheme() != "https" {
+        return Err(msg(
+            "Graph 接口地址必须使用 HTTPS",
+            "Graph API URL must use HTTPS",
+        )
+        .to_string());
+    }
+    let host = url.host_str().unwrap_or("");
+    if !host.eq_ignore_ascii_case(GRAPH_HOST) {
+        return Err(msg(
+            "拒绝向非微软 Graph 域名发送授权令牌",
+            "Refusing to send Graph token to an untrusted host",
+        )
+        .to_string());
+    }
+    Ok(url)
 }
 
 #[tauri::command]
@@ -23,7 +57,10 @@ pub async fn graph_device_start(client_id: String) -> Result<Value, String> {
         .map_err(|e| {
             format!(
                 "{}: {e}",
-                msg("无法连接微软登录服务", "Failed to connect to Microsoft sign-in service")
+                msg(
+                    "无法连接微软登录服务",
+                    "Failed to connect to Microsoft sign-in service"
+                )
             )
         })?;
     let status = res.status();
@@ -59,15 +96,17 @@ pub async fn graph_poll_token(client_id: String, device_code: String) -> Result<
         .post(format!("{AUTH}/token"))
         .form(&[
             ("client_id", client_id.as_str()),
-            (
-                "grant_type",
-                "urn:ietf:params:oauth:grant-type:device_code",
-            ),
+            ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
             ("device_code", device_code.as_str()),
         ])
         .send()
         .await
-        .map_err(|e| format!("{}: {e}", msg("轮询授权失败", "Authorization polling failed")))?;
+        .map_err(|e| {
+            format!(
+                "{}: {e}",
+                msg("轮询授权失败", "Authorization polling failed")
+            )
+        })?;
     let status = res.status();
     let body: Value = res
         .json()
@@ -81,7 +120,10 @@ pub async fn graph_poll_token(client_id: String, device_code: String) -> Result<
             "expiresIn": body.get("expires_in").cloned().unwrap_or(Value::Null)
         }));
     }
-    let err = body.get("error").and_then(|v| v.as_str()).unwrap_or("unknown");
+    let err = body
+        .get("error")
+        .and_then(|v| v.as_str())
+        .unwrap_or("unknown");
     let desc = body
         .get("error_description")
         .and_then(|v| v.as_str())
@@ -117,7 +159,11 @@ pub async fn graph_refresh(client_id: String, refresh_token: String) -> Result<V
     let status = res.status();
     let body: Value = res.json().await.map_err(|e| e.to_string())?;
     if !status.is_success() {
-        return Err(msg("登录已过期，请重新授权", "Session expired. Please sign in again.").into());
+        return Err(msg(
+            "登录已过期，请重新授权",
+            "Session expired. Please sign in again.",
+        )
+        .into());
     }
     Ok(json!({
         "accessToken": body.get("access_token").cloned().unwrap_or(Value::Null),
@@ -127,12 +173,18 @@ pub async fn graph_refresh(client_id: String, refresh_token: String) -> Result<V
 }
 
 async fn get_json(token: &str, url: &str) -> Result<Value, String> {
+    let safe_url = validate_graph_url(url)?;
     let res = client()?
-        .get(url)
+        .get(safe_url)
         .bearer_auth(token)
         .send()
         .await
-        .map_err(|e| format!("{}: {e}", msg("请求 Graph 失败", "Graph API request failed")))?;
+        .map_err(|e| {
+            format!(
+                "{}: {e}",
+                msg("请求 Graph 失败", "Graph API request failed")
+            )
+        })?;
     let status = res.status();
     let body: Value = res.json().await.map_err(|e| e.to_string())?;
     if !status.is_success() {
@@ -185,4 +237,21 @@ pub async fn graph_list_tasks(
         "items": body.get("value").cloned().unwrap_or_else(|| json!([])),
         "nextLink": body.get("@odata.nextLink").cloned().unwrap_or(Value::Null)
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_graph_url_accepts_https_graph_host() {
+        assert!(validate_graph_url("https://graph.microsoft.com/v1.0/me/todo/lists").is_ok());
+    }
+
+    #[test]
+    fn validate_graph_url_rejects_untrusted_host_or_http() {
+        assert!(validate_graph_url("http://graph.microsoft.com/v1.0/me/todo/lists").is_err());
+        assert!(validate_graph_url("https://evil.example.com/v1.0/me/todo/lists").is_err());
+        assert!(validate_graph_url("https://graph.microsoft.com.evil.com/steal").is_err());
+    }
 }

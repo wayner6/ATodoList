@@ -180,6 +180,20 @@ async function reconcileOnce(db: DB): Promise<void> {
 
   const perm = await getNotificationPermissionState();
   if (perm !== "granted") {
+    if (managedExisting.length > 0) {
+      await Promise.all(
+        managedExisting.map((req) =>
+          Notifications.cancelScheduledNotificationAsync(req.identifier).catch(
+            (err) => {
+              notifyLog.warn("Failed to cancel notification without permission", {
+                id: req.identifier,
+                error: formatLogError(err),
+              });
+            },
+          ),
+        ),
+      );
+    }
     return;
   }
 
@@ -233,18 +247,24 @@ async function reconcileOnce(db: DB): Promise<void> {
             : {}),
         },
       });
-    } catch {
+    } catch (err) {
       /* 单条调度失败不阻断后续任务 */
+      notifyLog.warn("Failed to schedule task notification", {
+        id: item.id,
+        taskId: item.taskId,
+        error: formatLogError(err),
+      });
     }
   }
 }
 
-/** 立即串行执行一次提醒与角标同步（保证并发调用按序落定） */
+/** 立即串行执行一次提醒与角标同步（保证并发调用按序落定并合并冗余排队） */
 export function syncNotificationsAndBadgeNow(db: DB): Promise<void> {
   latestPendingDb = db;
   syncChain = syncChain
     .then(async () => {
       const snapshot = latestPendingDb;
+      latestPendingDb = null;
       if (!snapshot) return;
       await reconcileOnce(snapshot);
     })

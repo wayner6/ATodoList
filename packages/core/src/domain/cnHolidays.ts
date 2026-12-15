@@ -302,7 +302,7 @@ function getLunarParts(iso: string): { month: string; day: number } | null {
     const dayRaw = parts.find((p) => p.type === "day")?.value ?? "";
     const day = Number(dayRaw.replace(/[^\d]/g, ""));
     if (!month || !Number.isInteger(day) || day < 1 || day > 30) return null;
-    return { month, day };
+    return { month: normalizeLunarMonthDisplay(month), day };
   } catch {
     cnLunarFormatter = null;
     return null;

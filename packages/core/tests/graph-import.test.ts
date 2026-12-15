@@ -113,6 +113,26 @@ describe("mapGraphList & mapGraphTask", () => {
     expect(task.dueTime).toBeUndefined();
     expect(task.recurrence).toBeUndefined();
   });
+
+  it("preserves UTC Z and explicit timeZone=UTC without local timezone shift", () => {
+    const task = mapGraphTask(
+      {
+        id: "gt_utc",
+        title: "UTC timestamps",
+        createdDateTime: "2026-11-24T08:00:00.0000000Z",
+        lastModifiedDateTime: "2026-11-24T09:30:00Z",
+        completedDateTime: { dateTime: "2026-11-24T10:00:00.0000000", timeZone: "UTC" },
+        reminderDateTime: { dateTime: "2026-11-24T07:15:00.0000000", timeZone: "UTC" },
+      },
+      DEFAULT_LIST_ID,
+      "dev",
+      0,
+    );
+    expect(task.createdAt).toBe(Date.parse("2026-11-24T08:00:00.000Z"));
+    expect(task.updatedAt).toBe(Date.parse("2026-11-24T09:30:00.000Z"));
+    expect(task.completedAt).toBe(Date.parse("2026-11-24T10:00:00.000Z"));
+    expect(task.reminderAt).toBe(Date.parse("2026-11-24T07:15:00.000Z"));
+  });
 });
 
 describe("applyGraphImport", () => {

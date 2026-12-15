@@ -5,20 +5,29 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "../../adapter/api";
 import { useI18n } from "../../hooks/useI18n";
 import {
+  createLogger,
+  formatLogError,
   getAgentBridgeReadiness,
   getWeekStartOptions,
   normalizeDesktopWidgetSettings,
   DESKTOP_WIDGET_SIZE_PRESETS,
   profileDisplay,
   resolveProfile,
+  type AccentColorPreset,
   type AppBadgeMode,
+  type CloseBehavior,
   type DesktopWidgetPinMode,
   type DesktopWidgetSizePreset,
   type DesktopWidgetThemeMode,
+  type FontSizePreset,
+  type GlassBackdrop,
+  type GlassIntensity,
   type LanguageSetting,
   type MessageKey,
   type MyDayRolloverMode,
+  type StartupViewMode,
   type ToggleableSmartViewId,
+  type UiDensity,
   type WeekStartsOnSetting,
 } from "@macrohard-todo/core";
 import { useStore } from "../../store/useStore";
@@ -145,6 +154,77 @@ const THEME_OPTIONS: readonly {
   { value: "system", labelKey: "theme.system" },
 ];
 
+const BACKDROP_OPTIONS: readonly {
+  value: GlassBackdrop;
+  labelKey: MessageKey;
+  swatch: string;
+}[] = [
+  { value: "mist", labelKey: "settings.backdrop.mist", swatch: "linear-gradient(135deg,#bfdbfe,#e0e7ff)" },
+  { value: "aurora", labelKey: "settings.backdrop.aurora", swatch: "linear-gradient(135deg,#c4b5fd,#a5f3fc)" },
+  { value: "warm", labelKey: "settings.backdrop.warm", swatch: "linear-gradient(135deg,#fed7aa,#fde68a)" },
+  { value: "sage", labelKey: "settings.backdrop.sage", swatch: "linear-gradient(135deg,#a7f3d0,#bae6fd)" },
+  { value: "minimal", labelKey: "settings.backdrop.minimal", swatch: "linear-gradient(135deg,#e2e8f0,#f1f5f9)" },
+];
+
+const GLASS_INTENSITY_OPTIONS: readonly {
+  value: GlassIntensity;
+  labelKey: MessageKey;
+}[] = [
+  { value: "subtle", labelKey: "settings.glass.subtle" },
+  { value: "balanced", labelKey: "settings.glass.balanced" },
+  { value: "vivid", labelKey: "settings.glass.vivid" },
+];
+
+const ACCENT_OPTIONS: readonly {
+  value: AccentColorPreset;
+  labelKey: MessageKey;
+  color: string;
+}[] = [
+  { value: "sapphire", labelKey: "settings.accent.sapphire", color: "#0a84ff" },
+  { value: "emerald", labelKey: "settings.accent.emerald", color: "#10b981" },
+  { value: "violet", labelKey: "settings.accent.violet", color: "#7c3aed" },
+  { value: "amber", labelKey: "settings.accent.amber", color: "#d97706" },
+  { value: "rose", labelKey: "settings.accent.rose", color: "#e11d48" },
+  { value: "teal", labelKey: "settings.accent.teal", color: "#0d9488" },
+];
+
+const FONT_SIZE_OPTIONS: readonly {
+  value: FontSizePreset;
+  labelKey: MessageKey;
+}[] = [
+  { value: "small", labelKey: "settings.fontSize.small" },
+  { value: "medium", labelKey: "settings.fontSize.medium" },
+  { value: "large", labelKey: "settings.fontSize.large" },
+];
+
+const DENSITY_OPTIONS: readonly {
+  value: UiDensity;
+  labelKey: MessageKey;
+}[] = [
+  { value: "compact", labelKey: "settings.density.compact" },
+  { value: "comfortable", labelKey: "settings.density.comfortable" },
+  { value: "spacious", labelKey: "settings.density.spacious" },
+];
+
+const CLOSE_BEHAVIOR_OPTIONS: readonly {
+  value: CloseBehavior;
+  labelKey: MessageKey;
+}[] = [
+  { value: "tray", labelKey: "settings.closeBehavior.tray" },
+  { value: "quit", labelKey: "settings.closeBehavior.quit" },
+];
+
+const STARTUP_VIEW_OPTIONS: readonly {
+  value: StartupViewMode;
+  labelKey: MessageKey;
+}[] = [
+  { value: "myday", labelKey: "settings.startupView.myday" },
+  { value: "planned", labelKey: "settings.startupView.planned" },
+  { value: "calendar", labelKey: "settings.startupView.calendar" },
+  { value: "all", labelKey: "settings.startupView.all" },
+  { value: "last", labelKey: "settings.startupView.last" },
+];
+
 const LANGUAGE_OPTIONS: readonly {
   value: LanguageSetting;
   labelKey: MessageKey;
@@ -258,9 +338,17 @@ export function SettingsPage() {
     });
     updateSettings({ desktopWidget: next });
     if (patch.enabled === true) {
-      void api.openWidgetWindow(next).catch(() => {});
+      void api.openWidgetWindow(next).catch((err) => {
+        createLogger("desktop.settings").debug("openWidgetWindow failed", {
+          error: formatLogError(err),
+        });
+      });
     } else if (patch.enabled === false) {
-      void api.closeWidgetWindow().catch(() => {});
+      void api.closeWidgetWindow().catch((err) => {
+        createLogger("desktop.settings").debug("closeWidgetWindow failed", {
+          error: formatLogError(err),
+        });
+      });
     } else if (
       next.enabled &&
       (patch.pinMode !== undefined ||
@@ -276,7 +364,11 @@ export function SettingsPage() {
           height: next.height,
           clickThrough: next.clickThrough,
         })
-        .catch(() => {});
+        .catch((err) => {
+          createLogger("desktop.settings").debug("setWidgetWindowOptions failed", {
+            error: formatLogError(err),
+          });
+        });
     }
   };
 
@@ -589,6 +681,122 @@ export function SettingsPage() {
                   </div>
                 </SettingRow>
                 <SettingRow
+                  label={t("settings.glassBackdrop")}
+                  description={t("settings.glassBackdropHint")}
+                >
+                  <div className="settings-swatch-row">
+                    {BACKDROP_OPTIONS.map((opt) => {
+                      const active = (settings.glassBackdrop ?? "mist") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={`settings-swatch-btn ${active ? "active" : ""}`}
+                          onClick={() => updateSettings({ glassBackdrop: opt.value })}
+                        >
+                          <span
+                            className="settings-swatch-dot"
+                            style={{ background: opt.swatch }}
+                          />
+                          <span>{t(opt.labelKey)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SettingRow>
+                <SettingRow
+                  label={t("settings.glassIntensity")}
+                  description={t("settings.glassIntensityHint")}
+                >
+                  <div className="settings-segmented" role="radiogroup">
+                    {GLASS_INTENSITY_OPTIONS.map((opt) => {
+                      const selected =
+                        (settings.glassIntensity ?? "balanced") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`settings-seg-tab ${selected ? "active" : ""}`}
+                          onClick={() => updateSettings({ glassIntensity: opt.value })}
+                        >
+                          {t(opt.labelKey)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SettingRow>
+                <SettingRow
+                  label={t("settings.accentColor")}
+                  description={t("settings.accentColorHint")}
+                >
+                  <div className="settings-swatch-row">
+                    {ACCENT_OPTIONS.map((opt) => {
+                      const active = (settings.accentColor ?? "sapphire") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={`settings-swatch-btn ${active ? "active" : ""}`}
+                          onClick={() => updateSettings({ accentColor: opt.value })}
+                        >
+                          <span
+                            className="settings-swatch-dot"
+                            style={{ background: opt.color }}
+                          />
+                          <span>{t(opt.labelKey)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SettingRow>
+                <SettingRow
+                  label={t("settings.fontSize")}
+                  description={t("settings.fontSizeHint")}
+                >
+                  <div className="settings-segmented" role="radiogroup">
+                    {FONT_SIZE_OPTIONS.map((opt) => {
+                      const selected = (settings.fontSize ?? "medium") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`settings-seg-tab ${selected ? "active" : ""}`}
+                          onClick={() => updateSettings({ fontSize: opt.value })}
+                        >
+                          {t(opt.labelKey)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SettingRow>
+                <SettingRow
+                  label={t("settings.uiDensity")}
+                  description={t("settings.uiDensityHint")}
+                >
+                  <div className="settings-segmented" role="radiogroup">
+                    {DENSITY_OPTIONS.map((opt) => {
+                      const selected =
+                        (settings.uiDensity ?? "comfortable") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`settings-seg-tab ${selected ? "active" : ""}`}
+                          onClick={() => updateSettings({ uiDensity: opt.value })}
+                        >
+                          {t(opt.labelKey)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SettingRow>
+                <SettingRow
                   label={t("language.label")}
                   htmlFor="language-select"
                 >
@@ -666,6 +874,62 @@ export function SettingsPage() {
                   checked={settings.confirmBeforeDelete}
                   onChange={(checked) =>
                     updateSettings({ confirmBeforeDelete: checked })
+                  }
+                />
+              </SettingGroup>
+
+              <SettingGroup title={t("settings.group.windowStartup")}>
+                <SettingRow
+                  label={t("settings.closeBehavior")}
+                  description={t("settings.closeBehaviorHint")}
+                >
+                  <div className="settings-segmented" role="radiogroup">
+                    {CLOSE_BEHAVIOR_OPTIONS.map((opt) => {
+                      const selected =
+                        (settings.closeBehavior ?? "tray") === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`settings-seg-tab ${selected ? "active" : ""}`}
+                          onClick={() => updateSettings({ closeBehavior: opt.value })}
+                        >
+                          {t(opt.labelKey)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </SettingRow>
+                <SettingRow
+                  label={t("settings.startupView")}
+                  description={t("settings.startupViewHint")}
+                  htmlFor="startup-view-select"
+                >
+                  <select
+                    id="startup-view-select"
+                    className="settings-select"
+                    value={settings.startupView ?? "myday"}
+                    onChange={(e) =>
+                      updateSettings({
+                        startupView: e.target.value as StartupViewMode,
+                      })
+                    }
+                  >
+                    {STARTUP_VIEW_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {t(opt.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </SettingRow>
+                <SettingToggleRow
+                  label={t("settings.startMinimized")}
+                  description={t("settings.startMinimizedHint")}
+                  checked={Boolean(settings.startMinimized)}
+                  onChange={(checked) =>
+                    updateSettings({ startMinimized: checked })
                   }
                 />
                 <SettingToggleRow

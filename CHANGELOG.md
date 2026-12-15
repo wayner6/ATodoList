@@ -5,6 +5,21 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-15
+
+桌面端全新「毛玻璃通透风」UI 重构、一体化无边框顶栏与可视化外观/启动设置面板，以及全端数据安全、WebDAV 同步并发与跨端稳定性全面修复。
+
+### Added
+- **桌面端「毛玻璃通透风」UI 全面重构（浅色 + 深色双模式）**：采用冷雾柔和渐变画布、三栏独立悬浮 20px 圆角毛玻璃面板、玻璃卡片与宝石蓝发光选中态，全面升级按钮、圆角、复选框、分段胶囊、弹窗、设置页与极细滚动条视觉细节。
+- **一体化无边框毛玻璃顶栏与 Windows 11 原生圆角**：移除生硬的原生系统标题栏，改为融于毛玻璃画布的定制透明顶栏（支持拖动、双击最大化与圆角窗口控制按钮），并为 Windows 11 无边框窗口启用 `DWMWCP_ROUND` 原生四角圆角。
+- **侧栏底部显眼设置入口与 8 项全新个性化设置**：在左侧栏底部直接提供显眼的设置按钮（并支持 `Ctrl+,` 快捷键）；新增画布氛围色（冷雾蓝 / 极光紫 / 暖阳米 / 清新青 / 纯净灰）、毛玻璃通透度（轻柔 / 标准 / 强透）、6 种全局强调色、3 档字体大小、3 档列表密度、关闭按钮行为（缩小到托盘 / 直接退出）、启动默认页面（支持记住上次页面）与启动时静默缩到托盘。
+- **应用内更新源切换**：自动更新检查与下载源指向 `wayner6/ATodoList` GitHub Releases，后续版本可在软件内直接一键检查、校验并覆盖升级。
+
+### Fixed
+- **核心存储与 WebDAV 同步防丢数据**：修复 `syncNow` 同步期间本地编辑被旧快照覆盖的问题；修复 412 冲突重试丢弃 `If-Match` 导致并发覆写的问题；为 `store`、桌面 Rust `storage.rs` 及移动端 `mobileAdapter.ts` 增加串行写锁与安全原子替换（含 Windows `.bak` 回滚防双删）；托盘退出及直接关闭窗口前强制 `flushSave()` 落盘。
+- **安全与隐私加固**：修复 TS 日志与 agent-bridge URL 脱敏正则遇邮箱 `@` 截断导致密码明文泄露的问题；为 Microsoft Graph 分页 `next_link` 增加 `https://graph.microsoft.com/` 域名白名单校验；更新器限制重定向域名、仅在 SHA-256 校验通过后启动安装器并对下载进度 IPC 节流；收紧桌面端 CSP。
+- **跨端逻辑与细节修复**：修复重复任务复活软删除子步骤、`nextOccurrenceOnOrAfter` 绕过总次数上限、Graph 导入 UTC 时区偏移、DST 切换日标签错位、农历腊八/除夕月份匹配、小组件 Timeline 计数与事件渲染、事件已过期分组无法折叠、React `listen()` 清理竞态、系统深浅色联动、移动端后台同步等待落盘与小组件冷启动就绪、agent-bridge 日程语义/HTTP 会话清理/notes 清空，以及官网 Demo 重复规则与脚本参数解析问题。
+
 ## [0.3.0] - 2026-12-14
 
 日历视图与待办/日程语义分家、双端桌面小组件、明天规划与我的一天顺延、中国法定工作日重复、Markdown 备注、应用内安全更新与移动端全面对齐及 Fluent 2 体验精修。

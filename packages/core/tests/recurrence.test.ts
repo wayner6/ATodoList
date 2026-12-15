@@ -193,6 +193,30 @@ describe("buildNextTask", () => {
       endTime: "19:00",
     });
   });
+
+  it("buildNextTask 排除软删除步骤并按 order 保留顺序", () => {
+    const src = task({
+      seriesId: "series_steps",
+      steps: [
+        { id: "s1", title: "Second", completed: true, order: 1, updatedAt: now, updatedBy: "A" },
+        { id: "s2", title: "Deleted", completed: false, order: 2, updatedAt: now, updatedBy: "A", deletedAt: now },
+        { id: "s3", title: "First", completed: false, order: 0, updatedAt: now, updatedBy: "A" },
+      ],
+      recurrence: { freq: "daily", interval: 1, occurrenceIndex: 1 },
+    });
+    const next = buildNextTask("B", src, "2026-11-24");
+    expect(next.steps.map((s) => s.title)).toEqual(["First", "Second"]);
+    expect(next.steps.map((s) => s.order)).toEqual([0, 1]);
+  });
+
+  it("nextOccurrenceOnOrAfter 尊重 totalOccurrences 上限", () => {
+    const res = nextOccurrenceOnOrAfter(
+      "2026-01-01",
+      { freq: "daily", interval: 1, occurrenceIndex: 1, totalOccurrences: 3 },
+      "2026-01-10",
+    );
+    expect(res).toBeNull();
+  });
 });
 
 describe("describeRecurrence", () => {

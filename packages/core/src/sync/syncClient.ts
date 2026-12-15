@@ -64,10 +64,18 @@ function validateDB(value: unknown): DB {
   return db;
 }
 
+export interface SyncOptions {
+  /** 无头客户端（如 agent-bridge）合并时保留远端 settings 与 deviceId */
+  preserveRemoteSettings?: boolean;
+  /** HTTP 412 冲突最大重试次数（默认 2） */
+  maxConflictRetries?: number;
+}
+
 export async function doSyncWith(
   local: DB,
   cfg: SyncConfig,
   transport: SyncTransport,
+  options?: SyncOptions,
 ): Promise<SyncOutcome> {
   const url = resolveDataUrl(cfg.url);
   const folderUrl = url.replace(/[^/]+$/, "");
@@ -92,7 +100,19 @@ export async function doSyncWith(
     remote = validateDB(await decodeRemote(download.body, cfg, transport));
   }
 
-  let merged = remote ? mergeDB(local, remote).db : local;
+  const applyMerge = (current: DB, incoming: DB): DB => {
+    const next = mergeDB(current, incoming).db;
+    if (options?.preserveRemoteSettings) {
+      return {
+        ...next,
+        deviceId: incoming.deviceId || next.deviceId,
+        settings: incoming.settings ?? next.settings,
+      };
+    }
+    return next;
+  };
+
+  let merged = remote ? applyMerge(local, remote) : local;
   const remoteFingerprint = remote ? fingerprint(remote) : "";
 
   const needsUpload = !remote || fingerprint(merged) !== remoteFingerprint;
@@ -112,17 +132,22 @@ export async function doSyncWith(
     return transport.webdavUpload(url, cfg.user, cfg.password, body, ifMatch);
   };
 
-  let result = await upload(download?.etag);
-  if (result.precondition) {
+  let etag = download?.etag;
+  let result = await upload(etag);
+  const maxRetries = Math.max(1, options?.maxConflictRetries ?? 1);
+  let attempt = 0;
+  while (result.precondition && attempt < maxRetries) {
+    attempt += 1;
     const again = await transport.webdavDownload(url, cfg.user, cfg.password);
     if (again?.body) {
       const latest = validateDB(await decodeRemote(again.body, cfg, transport));
-      merged = mergeDB(merged, latest).db;
+      merged = applyMerge(merged, latest);
     }
-    result = await upload(null);
-    if (result.precondition) {
-      throw new Error(t("sync.errConflict"));
-    }
+    etag = again?.etag;
+    result = await upload(etag);
+  }
+  if (result.precondition) {
+    throw new Error(t("sync.errConflict"));
   }
 
   return {

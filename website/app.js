@@ -456,7 +456,7 @@ todo add "Call Mom" --remind-in 30m`,
   }
 
   // Hydrate latest GitHub Release links dynamically
-  fetch("https://api.github.com/repos/lei-ctyh/MacroHardTodo/releases/latest")
+  fetch("https://api.github.com/repos/wayner6/ATodoList/releases/latest")
     .then((r) => (r.ok ? r.json() : null))
     .then((rel) => {
       if (!rel || !Array.isArray(rel.assets)) return;
@@ -484,15 +484,13 @@ todo add "Call Mom" --remind-in 30m`,
         const direct =
           os === "windows"
             ? map.windows
-            : os === "macos"
-              ? map["macos-arm"]
-              : os === "linux"
-                ? map.linux
-                : os === "android"
-                  ? map.android
-                  : os === "ios"
-                    ? map.ios
-                    : null;
+            : os === "linux"
+              ? map.linux
+              : os === "android"
+                ? map.android
+                : os === "ios"
+                  ? map.ios
+                  : null;
         if (direct) primary.setAttribute("href", direct);
       }
     })

@@ -131,11 +131,11 @@ Read commands:
   todo task <id> [--json]
 
 Write commands:
-  todo add <title> [--list <id>] [--due today|tomorrow|YYYY-MM-DD] [--time HH:mm]
+  todo add <title> [--list <id>] [--start <date>] [--start-time HH:mm] [--due today|tomorrow|YYYY-MM-DD] [--time HH:mm] [--all-day]
                    [--remind <value>] [--remind-in <30m|2h|1d>] [--timezone <IANA>]
                    [--kind todo|event] [--importance normal|high] [--myday] [--notes <text>] [--step <title>]...
-  todo update <id> [--title <text>] [--due <date>] [--time <time>] [--importance <level>] [--notes <text>]
-                   [--remind <value>] [--remind-in <duration>] [--no-remind] [--timezone <IANA>]
+  todo update <id> [--title <text>] [--start <date>] [--start-time <time>] [--due <date>] [--time <time>] [--all-day]
+                   [--importance <level>] [--notes <text>] [--remind <value>] [--remind-in <duration>] [--no-remind] [--timezone <IANA>]
   todo complete <id>
   todo uncomplete <id>
   todo myday <id> [--date today|tomorrow|YYYY-MM-DD] [--remove]
@@ -544,7 +544,7 @@ async function runUpdate(
   if (Object.keys(patch).length === 0 && !reminderInput) {
     throw new BridgeError(
       "INVALID_INPUT",
-      "Nothing to update. Provide at least one of --title, --due, --time, --importance, --notes, --remind, --remind-in or --no-remind.",
+      "Nothing to update. Provide at least one of --title, --start, --start-time, --due, --time, --all-day, --importance, --notes, --remind, --remind-in or --no-remind.",
     );
   }
 

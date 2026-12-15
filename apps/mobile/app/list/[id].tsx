@@ -1435,7 +1435,23 @@ export default function TaskListScreen() {
           refreshControl={
             <RefreshControl
               refreshing={sync.running}
-              onRefresh={() => void syncNow()}
+              onRefresh={() => {
+                if (!db.settings.webdavUrl || !db.settings.webdavUser) {
+                  Alert.alert(
+                    t("sync.notConfiguredTitle"),
+                    t("sync.notConfiguredBody"),
+                    [
+                      { text: t("common.cancel"), style: "cancel" },
+                      {
+                        text: t("sync.goConfigure"),
+                        onPress: () => router.push("/sync"),
+                      },
+                    ],
+                  );
+                  return;
+                }
+                void syncNow();
+              }}
               tintColor={headerFg}
             />
           }

@@ -396,6 +396,9 @@ function applyTaskPatch(task: Task, patch: TaskPatch): Task {
   }
   if (patch.importance !== undefined) next.importance = requireImportance(patch.importance);
   if (patch.myDay !== undefined) {
+    if (patch.myDay !== null && isEventTask(next)) {
+      throw new BridgeError("INVALID_INPUT", "Events cannot be added to My Day.");
+    }
     next.myDay = patch.myDay === null ? null : requireDate(patch.myDay, "myDay");
   }
   return next;
@@ -447,7 +450,7 @@ export function listTasks(db: DB, filters: TaskFilters = {}): OperationResult<Ta
             !task.completed &&
             (task.myDay === today ||
               (includeDueToday && isTaskActiveOnDate(task, today)) ||
-              (includeOverdue && Boolean(task.dueDate && task.dueDate < today))),
+              (includeOverdue && isTaskOverdueOnDate(task, today))),
         )
         .sort((a, b) => a.order - b.order);
       break;
@@ -794,6 +797,9 @@ export function setMyDay(
   agentId: string,
 ): MutationOutcome<Task> {
   const task = requireTask(db, id);
+  if (date !== null && isEventTask(task)) {
+    throw new BridgeError("INVALID_INPUT", "Events cannot be added to My Day.");
+  }
   const myDay = date === null ? null : requireDate(date, "myDay");
   const updated = touch({ ...task, myDay }, agentId);
   return {

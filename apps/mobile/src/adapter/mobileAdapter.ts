@@ -53,6 +53,42 @@ function refreshHomeWidgets() {
 
 let kvCache: Record<string, string> | null = null;
 let dirsEnsured = false;
+let saveDbChain: Promise<void> = Promise.resolve();
+let kvWriteChain: Promise<void> = Promise.resolve();
+let widgetWriteChain: Promise<void> = Promise.resolve();
+const MAX_MOBILE_BACKUPS = 14;
+
+async function writeAtomicFile(targetPath: string, content: string): Promise<void> {
+  const tmpPath = `${targetPath}.${Date.now()}-${Math.random().toString(36).slice(2, 8)}.tmp`;
+  await FileSystem.writeAsStringAsync(tmpPath, content);
+  try {
+    await FileSystem.moveAsync({ from: tmpPath, to: targetPath });
+  } catch (err) {
+    await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
+    throw err;
+  }
+}
+
+async function pruneMobileBackups(): Promise<void> {
+  try {
+    const names = await FileSystem.readDirectoryAsync(BACKUPS_DIR);
+    const backups = names
+      .filter((n) => /^todo-\d{4}-\d{2}-\d{2}\.json$/.test(n))
+      .sort();
+    if (backups.length > MAX_MOBILE_BACKUPS) {
+      const obsolete = backups.slice(0, backups.length - MAX_MOBILE_BACKUPS);
+      await Promise.all(
+        obsolete.map((name) =>
+          FileSystem.deleteAsync(`${BACKUPS_DIR}${name}`, { idempotent: true }),
+        ),
+      );
+    }
+  } catch (err) {
+    createLogger("mobile.storage").warn("Prune mobile backups failed", {
+      error: formatLogError(err),
+    });
+  }
+}
 let lastBackupDate: string | null = null;
 
 async function ensureDirs(): Promise<void> {
@@ -183,31 +219,34 @@ export const mobileAdapter: PlatformAdapter = {
     }
   },
 
-  saveDb: async (db) => {
-    await ensureDirs();
-    const today = todayISO();
-    if (lastBackupDate !== today) {
-      const backupTarget = `${BACKUPS_DIR}todo-${today}.json`;
-      const [dbInfo, backupInfo] = await Promise.all([
-        FileSystem.getInfoAsync(DB_PATH),
-        FileSystem.getInfoAsync(backupTarget),
-      ]);
-      if (dbInfo.exists && !backupInfo.exists) {
-        await FileSystem.copyAsync({ from: DB_PATH, to: backupTarget }).catch(
-          (backupErr) => {
-            createLogger("mobile.storage").warn("Daily backup copy failed", {
-              error: formatLogError(backupErr),
+  saveDb: (db) => {
+    const run = async () => {
+      await ensureDirs();
+      const today = todayISO();
+      if (lastBackupDate !== today) {
+        const backupTarget = `${BACKUPS_DIR}todo-${today}.json`;
+        const [dbInfo, backupInfo] = await Promise.all([
+          FileSystem.getInfoAsync(DB_PATH),
+          FileSystem.getInfoAsync(backupTarget),
+        ]);
+        if (dbInfo.exists && !backupInfo.exists) {
+          await FileSystem.copyAsync({ from: DB_PATH, to: backupTarget })
+            .then(() => pruneMobileBackups())
+            .catch((backupErr) => {
+              createLogger("mobile.storage").warn("Daily backup copy failed", {
+                error: formatLogError(backupErr),
+              });
             });
-          },
-        );
+        }
+        if (dbInfo.exists || backupInfo.exists) {
+          lastBackupDate = today;
+        }
       }
-      if (dbInfo.exists || backupInfo.exists) {
-        lastBackupDate = today;
-      }
-    }
-    const tmpPath = `${DB_PATH}.tmp`;
-    await FileSystem.writeAsStringAsync(tmpPath, JSON.stringify(db));
-    await FileSystem.moveAsync({ from: tmpPath, to: DB_PATH });
+      await writeAtomicFile(DB_PATH, JSON.stringify(db));
+    };
+    const next = saveDbChain.then(run, run);
+    saveDbChain = next.catch(() => {});
+    return next;
   },
 
   exportData: async (path, content) => {
@@ -302,26 +341,33 @@ export const mobileAdapter: PlatformAdapter = {
     const kv = await readKvStore();
     return kv[key] ?? null;
   },
-  kvSet: async (key, value) => {
-    await ensureDirs();
-    const kv = await readKvStore();
-    kv[key] = value;
-    await FileSystem.writeAsStringAsync(KV_PATH, JSON.stringify(kv));
+  kvSet: (key, value) => {
+    const run = async () => {
+      await ensureDirs();
+      const kv = await readKvStore();
+      kv[key] = value;
+      await writeAtomicFile(KV_PATH, JSON.stringify(kv));
+    };
+    const next = kvWriteChain.then(run, run);
+    kvWriteChain = next.catch(() => {});
+    return next;
   },
 
   playCompletionSound: () => playMobileCompletionSound(),
   playStepCompletionSound: () => playMobileStepSound(),
   onFeedback: (event, settings) => triggerMobileFeedback(event, settings),
 
-  onDbSaved: async (db) => {
+  onDbSaved: (db) => {
     scheduleNotificationSync(db);
     const snapshot = buildMyDayWidgetSnapshot(db);
-    await ensureDirs();
-    await FileSystem.writeAsStringAsync(
-      WIDGET_SNAPSHOT_PATH,
-      JSON.stringify(snapshot),
-    );
-    refreshHomeWidgets();
+    const run = async () => {
+      await ensureDirs();
+      await writeAtomicFile(WIDGET_SNAPSHOT_PATH, JSON.stringify(snapshot));
+      refreshHomeWidgets();
+    };
+    const next = widgetWriteChain.then(run, run);
+    widgetWriteChain = next.catch(() => {});
+    return next;
     // iOS WidgetKit 需在 macOS 工程中通过 App Group 读取同一份快照
   },
 };

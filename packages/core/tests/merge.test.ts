@@ -391,4 +391,50 @@ describe("mergeDB", () => {
     const a_bc = mergeDB(docA, mergeDB(docB, docC).db).db;
     expect(fingerprint(ab_c)).toBe(fingerprint(a_bc));
   });
+
+  it("fingerprint 兼容缺失 steps 字段且不受 shared 键顺序影响", () => {
+    const legacyTask = { ...task({ id: "t_legacy" }) } as unknown as Record<string, unknown>;
+    delete legacyTask.steps;
+    const a = db("A", [legacyTask as unknown as Task], {
+      shared: {
+        b: { value: 2, updatedAt: now, updatedBy: "A" },
+        a: { value: 1, updatedAt: now, updatedBy: "A" },
+      },
+    });
+    const b = db("A", [task({ id: "t_legacy", steps: [] })], {
+      shared: {
+        a: { value: 1, updatedAt: now, updatedBy: "A" },
+        b: { value: 2, updatedAt: now, updatedBy: "A" },
+      },
+    });
+    expect(() => fingerprint(a)).not.toThrow();
+    expect(fingerprint(a)).toBe(fingerprint(b));
+  });
+
+  it("mergeDB 清理过期的子步骤与附件墓碑", () => {
+    const old = now - 61 * 86400000;
+    const local = db("A", [
+      task({
+        steps: [
+          { id: "s_old", title: "old", completed: false, order: 0, updatedAt: old, updatedBy: "A", deletedAt: old },
+          { id: "s_keep", title: "keep", completed: false, order: 1, updatedAt: now, updatedBy: "A" },
+        ],
+        attachments: [
+          {
+            id: "a_old",
+            name: "old.txt",
+            size: 1,
+            mime: "text/plain",
+            relPath: "attachments/old.txt",
+            updatedAt: old,
+            updatedBy: "A",
+            deletedAt: old,
+          },
+        ],
+      }),
+    ]);
+    const merged = mergeDB(local, db("B", [])).db;
+    expect(merged.tasks[0].steps.map((s) => s.id)).toEqual(["s_keep"]);
+    expect(merged.tasks[0].attachments).toEqual([]);
+  });
 });

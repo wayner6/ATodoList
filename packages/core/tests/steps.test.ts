@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_LIST_ID,
+  completeRatio,
   createDB,
   createTodoStore,
   mergeDB,
@@ -116,5 +117,24 @@ describe("step reordering", () => {
       .map((s) => s.title);
 
     expect(orderedTitles).toEqual(["Gamma", "Beta", "Alpha"]);
+  });
+
+  it("completeRatio ignores soft-deleted steps", async () => {
+    const adapter = createMemoryAdapter(createDB("dev_a"));
+    const store = createTodoStore(adapter);
+    await store.getState().init();
+
+    const taskId = store.getState().addTask({
+      listId: DEFAULT_LIST_ID,
+      title: "Ratio check",
+    })!;
+    store.getState().addStep(taskId, "Done step");
+    store.getState().addStep(taskId, "Deleted step");
+    const task = store.getState().db.tasks.find((t) => t.id === taskId)!;
+    store.getState().toggleStep(taskId, task.steps[0].id);
+    store.getState().deleteStep(taskId, task.steps[1].id);
+
+    const updated = store.getState().db.tasks.find((t) => t.id === taskId)!;
+    expect(completeRatio(updated)).toBe(1);
   });
 });

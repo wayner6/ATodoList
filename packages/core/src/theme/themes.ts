@@ -187,6 +187,7 @@ export function parseGradientStops(color: string | undefined): [string, string, 
   return stops as [string, string, ...string[]];
 }
 
+const MAX_IMAGE_CACHE = 24;
 const imageCache = new Map<string, string>();
 
 /** 解析主题背景：预设返回静态资源地址，自定义图片转成 data URL（并支持跨设备按需下载） */
@@ -206,6 +207,10 @@ export async function resolveThemeBackgroundWith(
     try {
       const base64 = await readAttachment(key);
       const url = `data:${theme.image.mime || "image/png"};base64,${base64}`;
+      if (imageCache.size >= MAX_IMAGE_CACHE) {
+        const oldestKey = imageCache.keys().next().value;
+        if (oldestKey !== undefined) imageCache.delete(oldestKey);
+      }
       imageCache.set(key, url);
       return url;
     } catch {

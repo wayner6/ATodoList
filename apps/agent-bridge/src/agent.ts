@@ -157,7 +157,9 @@ export async function mutateRemote<T>(
   }
 
   try {
-    const sync = await doSyncWith(outcome.db, toSyncConfig(config), transport);
+    const sync = await doSyncWith(outcome.db, toSyncConfig(config), transport, {
+      preserveRemoteSettings: true,
+    });
     return {
       result,
       summary,

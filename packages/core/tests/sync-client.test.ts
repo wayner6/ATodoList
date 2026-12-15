@@ -294,7 +294,7 @@ describe("doSyncWith", () => {
     ).rejects.toThrow(t("sync.errInvalidFormat"));
   });
 
-  it("首次上传遇到 412 冲突时重新下载合并并无条件重试一次", async () => {
+  it("首次上传遇到 412 冲突时重新下载合并并携带最新 If-Match ETag 重试", async () => {
     const base = createDB("dev_a");
     const local: DB = {
       ...base,
@@ -362,7 +362,7 @@ describe("doSyncWith", () => {
       "alice",
       "secret",
       expect.any(String),
-      null,
+      '"v2"',
     );
     expect(outcome.uploaded).toBe(true);
     expect(outcome.db.tasks.map((task) => task.title).sort()).toEqual([
@@ -389,5 +389,30 @@ describe("doSyncWith", () => {
     await expect(doSyncWith(local, makeCfg(), transport)).rejects.toThrow(
       t("sync.errConflict"),
     );
+  });
+
+  it("preserveRemoteSettings 选项在合并时保留远端最新 settings 与 deviceId", async () => {
+    const local = createDB("agent_1");
+    local.settings.theme = "light";
+    local.tasks.push(
+      createTask("agent_1", { listId: DEFAULT_LIST_ID, title: "Agent task", order: 0 }),
+    );
+    const remote = createDB("desktop_1");
+    remote.settings.theme = "dark";
+    remote.settings.lastSyncAt = 123456789;
+
+    const transport = makeTransport({
+      webdavDownload: vi.fn(async () => ({
+        body: JSON.stringify(remote),
+        etag: '"v1"',
+      })),
+    });
+
+    const outcome = await doSyncWith(local, makeCfg(), transport, {
+      preserveRemoteSettings: true,
+    });
+    expect(outcome.db.deviceId).toBe("desktop_1");
+    expect(outcome.db.settings.theme).toBe("dark");
+    expect(outcome.db.settings.lastSyncAt).toBe(123456789);
   });
 });

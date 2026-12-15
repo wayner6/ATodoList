@@ -351,21 +351,8 @@ export function SchedulePickerSheet({
                   const selected = isStart || isEnd;
                   const isToday = cell.iso === today;
                   const lunar = isZh ? getLunarDayLabel(isoToDate(cell.iso)) : "";
-                  const jumpToToday = () => {
-    const d = isoToDate(today);
-    const alreadyInTodayMonth =
-      cursorYear === d.getFullYear() &&
-      cursorMonth === d.getMonth() &&
-      !yearMonthOpen;
-    setCursorYear(d.getFullYear());
-    setCursorMonth(d.getMonth());
-    setYearMonthOpen(false);
-    if (alreadyInTodayMonth) {
-      handleSelectDay(today);
-    }
-  };
 
-  return (
+                  return (
                     <Pressable
                       key={cell.iso}
                       style={[

@@ -511,28 +511,40 @@ export function ViewMenuSheet({
                   >
                     {uploadingImage ? (
                       <ActivityIndicator size="small" color={palette.accent} />
-                    ) : currentTheme?.image ? (
-                      <>
-                        <Image
-                          source={{
-                            uri: resolveAttachmentUri(currentTheme.image.relPath),
-                          }}
-                          style={styles.wallThumb}
-                          resizeMode="cover"
-                        />
-                        <Pressable
-                          style={styles.wallRemoveBtn}
-                          hitSlop={6}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            applyThemePreservingEmoji(undefined);
-                          }}
-                          accessibilityLabel={t("theme.deleteBackground")}
-                        >
-                          <X size={12} color="#ffffff" strokeWidth={3} />
-                        </Pressable>
-                      </>
-                    ) : (
+                    ) : (() => {
+                      if (!currentTheme?.image) return null;
+                      let thumbUri: string | null = null;
+                      try {
+                        thumbUri = resolveAttachmentUri(currentTheme.image.relPath);
+                      } catch {
+                        thumbUri = null;
+                      }
+                      if (!thumbUri) {
+                        return (
+                          <ImagePlus size={20} color={palette.textSecondary} />
+                        );
+                      }
+                      return (
+                        <>
+                          <Image
+                            source={{ uri: thumbUri }}
+                            style={styles.wallThumb}
+                            resizeMode="cover"
+                          />
+                          <Pressable
+                            style={styles.wallRemoveBtn}
+                            hitSlop={6}
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              applyThemePreservingEmoji(undefined);
+                            }}
+                            accessibilityLabel={t("theme.deleteBackground")}
+                          >
+                            <X size={12} color="#ffffff" strokeWidth={3} />
+                          </Pressable>
+                        </>
+                      );
+                    })() ?? (
                       <ImagePlus size={20} color={palette.accent} />
                     )}
                   </View>

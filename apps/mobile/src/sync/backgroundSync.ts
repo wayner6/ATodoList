@@ -1,3 +1,4 @@
+import { syncNotificationsAndBadgeNow } from "../notifications/scheduler";
 import { useMobileStore } from "../store/useMobileStore";
 
 export const BACKGROUND_SYNC_TASK = "macrohard-todo-background-sync";
@@ -35,6 +36,8 @@ if (TaskManager && BackgroundTask) {
       }
 
       await state.syncNow();
+      await useMobileStore.getState().flushSave();
+      await syncNotificationsAndBadgeNow(useMobileStore.getState().db);
       return useMobileStore.getState().sync.error
         ? bg.BackgroundTaskResult.Failed
         : bg.BackgroundTaskResult.Success;

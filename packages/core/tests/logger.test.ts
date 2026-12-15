@@ -116,4 +116,12 @@ describe("core structured logger", () => {
     expect(parseLogLevel("verbose", "warn")).toBe("warn");
     expect(parseLogLevel(undefined, "error")).toBe("error");
   });
+
+  it("redacts URL credentials when username is an email or password contains @", () => {
+    expect(
+      redactLogText(
+        "Request failed for https://alice@example.com:p@ssword!@dav.jianguoyun.com/dav/data.json?a=1",
+      ),
+    ).toBe("Request failed for https://dav.jianguoyun.com/dav/data.json?a=1");
+  });
 });

@@ -15,6 +15,10 @@ function runStep(label, cmd, cmdArgs) {
     stdio: "inherit",
     shell: isWin,
   });
+  if (result.error) {
+    console.error(`\nFAILED: ${label} (${result.error.message})`);
+    process.exit(1);
+  }
   if (result.status !== 0) {
     console.error(`\nFAILED: ${label} (exit code ${result.status ?? 1})`);
     process.exit(result.status ?? 1);

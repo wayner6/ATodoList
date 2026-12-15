@@ -254,14 +254,38 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
       const eventDate = quickDueDate ?? todayISO();
       const todoDueDate =
         quickDueDate ?? (quickRecurrence ? todayISO() : undefined);
-      const createdId = addTask({
+      const normalizedRecurrence =
+        !isEvent && quickRecurrence
+          ? {
+              ...quickRecurrence,
+              occurrenceIndex: quickRecurrence.occurrenceIndex ?? 1,
+              ...(quickRecurrence.freq === "monthly" && todoDueDate
+                ? {
+                    anchorDay:
+                      quickRecurrence.anchorDay ?? Number(todoDueDate.slice(8, 10)),
+                  }
+                : {}),
+              ...(quickRecurrence.freq === "yearly" && todoDueDate
+                ? {
+                    anchorMonth:
+                      quickRecurrence.anchorMonth ??
+                      Number(todoDueDate.slice(5, 7)),
+                    anchorDay:
+                      quickRecurrence.anchorDay ?? Number(todoDueDate.slice(8, 10)),
+                  }
+                : {}),
+            }
+          : undefined;
+      addTask({
         listId: targetListId,
         title: trimmed,
         kind: quickKind,
         myDay: isEvent
           ? false
           : view.type === "smart" && view.id === "tomorrow"
-            ? tomorrowISO()
+            ? quickMyDay
+              ? todayISO()
+              : tomorrowISO()
             : quickMyDay,
         importance: quickImportant ? "high" : "normal",
         // 日程：开始日期必填，结束由 normalizeTaskSchedule 按时间补全；
@@ -270,13 +294,12 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
         startTime: isEvent ? quickDueTime : undefined,
         dueDate: isEvent ? undefined : todoDueDate,
         dueTime: isEvent ? undefined : quickDueTime,
+        reminderAt: quickReminderAt,
+        reminders: quickReminderAt
+          ? [{ kind: "absolute", at: quickReminderAt }]
+          : undefined,
+        recurrence: normalizedRecurrence,
       });
-      if (createdId && (quickReminderAt || (!isEvent && quickRecurrence))) {
-        updateTask(createdId, {
-          reminderAt: quickReminderAt,
-          recurrence: isEvent ? undefined : quickRecurrence,
-        });
-      }
       setQuickTitle("");
       setQuickDueTime(undefined);
       setQuickReminderAt(undefined);

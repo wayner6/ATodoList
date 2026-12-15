@@ -7,6 +7,7 @@
 export type BridgeErrorCode =
   | "CONFIG_MISSING"
   | "AUTH_FAILED"
+  | "UNAUTHORIZED"
   | "NETWORK_ERROR"
   | "REMOTE_INVALID"
   | "REMOTE_NOT_FOUND"
@@ -50,7 +51,7 @@ export function redactUrl(url: string): string {
 }
 
 /** Matches `scheme://userinfo@` in free-form text (error details, causes). */
-const URL_CREDENTIALS = /([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi;
+const URL_CREDENTIALS = /([a-z][a-z0-9+.-]*:\/\/)[^/?#\s]+@/gi;
 
 /**
  * Remove credentials from any URL embedded in free-form text such as an
@@ -72,6 +73,7 @@ const EXIT_CODES: Record<BridgeErrorCode, number> = {
   REMOTE_NOT_FOUND: 4,
   ENCRYPTED_OR_INVALID_REMOTE: 4,
   AUTH_FAILED: 5,
+  UNAUTHORIZED: 5,
   NETWORK_ERROR: 5,
   INTERNAL: 1,
 };

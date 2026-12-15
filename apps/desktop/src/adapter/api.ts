@@ -191,4 +191,9 @@ export const api = {
       listId,
       nextLink: nextLink ?? null,
     }),
+
+  confirmQuit: () => invoke<void>("confirm_quit"),
+  setCloseBehavior: (quitOnClose: boolean) =>
+    invoke<void>("set_close_behavior", { quitOnClose }),
+  hideMainWindow: () => invoke<void>("hide_main_window"),
 };

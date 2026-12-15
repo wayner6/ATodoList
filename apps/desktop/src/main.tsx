@@ -4,6 +4,7 @@ import App from "./App";
 import { DesktopWidget } from "./components/widget/DesktopWidget";
 import { initDesktopLogger } from "./adapter/logger";
 import "./styles.css";
+import "./styles-frosted.css";
 
 initDesktopLogger();
 

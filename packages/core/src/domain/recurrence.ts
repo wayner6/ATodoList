@@ -109,11 +109,13 @@ export function nextOccurrenceOnOrAfter(
   minISO: string,
 ): string | null {
   let cursor = currentISO;
+  let occIndex = rule.occurrenceIndex ?? 1;
   for (let index = 0; index < 10000; index += 1) {
-    const next = nextOccurrence(cursor, rule);
+    const next = nextOccurrence(cursor, { ...rule, occurrenceIndex: occIndex });
     if (!next) return null;
     if (next >= minISO) return next;
     cursor = next;
+    occIndex += 1;
   }
   return null;
 }
@@ -122,9 +124,10 @@ export function nextOccurrenceOnOrAfter(
 export function buildNextTask(deviceId: string, task: Task, nextISO: string): Task {
   const now = nowMs();
   const seriesId = task.seriesId ?? task.id;
-  const steps = task.steps.map((s, i) =>
-    createStep(deviceId, s.title, s.order ?? i),
-  );
+  const steps = task.steps
+    .filter((s) => !s.deletedAt)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((s, i) => createStep(deviceId, s.title, i));
 
   const span = isSpanTask(task);
   const oldAnchorISO = span ? task.startDate! : (task.dueDate ?? nextISO);

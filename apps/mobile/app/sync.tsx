@@ -194,15 +194,15 @@ export default function SyncScreen() {
     }
     setTestResult(null);
     try {
+      await mobileAdapter.secretSet("webdav-password", password);
+      if (encrypt) {
+        await mobileAdapter.secretSet("sync-passphrase", passphrase);
+      }
       updateSettings({
         webdavUrl: url.trim(),
         webdavUser: user.trim(),
         webdavEncrypt: encrypt,
       });
-      await mobileAdapter.secretSet("webdav-password", password);
-      if (encrypt) {
-        await mobileAdapter.secretSet("sync-passphrase", passphrase);
-      }
       await syncNow();
     } catch (err) {
       setTestResult({

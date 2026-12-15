@@ -92,11 +92,15 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** Graph 的 dateTime 形如 2026-11-24T09:00:00.0000000（无时区偏移） */
+/** Graph 的 dateTime 可能带 Z/偏移或附带 timeZone（如 "UTC"） */
 function parseGraphDateTime(value?: GraphDateTime): number | undefined {
-  const raw = value?.dateTime;
+  const raw = value?.dateTime?.trim();
   if (!raw) return undefined;
-  const normalized = raw.replace(/(\.\d{3})\d+/, "$1").replace(/Z$/, "");
+  let normalized = raw.replace(/(\.\d{3})\d+/, "$1");
+  const hasOffset = /(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(normalized);
+  if (!hasOffset && value?.timeZone?.trim().toUpperCase() === "UTC") {
+    normalized = `${normalized}Z`;
+  }
   const ts = new Date(normalized).getTime();
   return Number.isNaN(ts) ? undefined : ts;
 }

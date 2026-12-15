@@ -172,6 +172,7 @@ export interface StoreState {
 
   syncNow: () => Promise<void>;
   replaceDb: (db: DB) => void;
+  flushSave: () => Promise<void>;
 }
 
 export function normalizeDb(raw: Partial<DB>): DB {
@@ -236,7 +237,9 @@ export function normalizeDb(raw: Partial<DB>): DB {
     lists: Array.isArray(raw.lists) ? raw.lists : [],
     groups: Array.isArray(raw.groups) ? raw.groups : [],
     tasks: Array.isArray(raw.tasks)
-      ? raw.tasks.map((t) => {
+      ? raw.tasks
+          .filter((t): t is Task => Boolean(t && typeof t === "object"))
+          .map((t) => {
           const startDate = isValidISODate(t.startDate) ? t.startDate : undefined;
           const kind = startDate ? "event" : "todo";
           const isEvent = kind === "event";
@@ -271,6 +274,9 @@ async function remoteBase(settings: Settings): Promise<string> {
 export function createTodoStore(adapter: PlatformAdapter) {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let initializing = false;
+  let pendingPersistDb: DB | null = null;
+  let persistDraining = false;
+  let persistChain: Promise<void> = Promise.resolve();
 
   const kvGetSafe = async (key: string): Promise<string | null> => {
     try {
@@ -291,7 +297,7 @@ export function createTodoStore(adapter: PlatformAdapter) {
   };
 
   return create<StoreState>((set, get) => {
-    const persist = async (db: DB) => {
+    const runPersistOnce = async (db: DB) => {
       set({ saving: "saving" });
       try {
         await adapter.saveDb(db);
@@ -311,17 +317,42 @@ export function createTodoStore(adapter: PlatformAdapter) {
       }
     };
 
+    const persist = (db: DB): Promise<void> => {
+      pendingPersistDb = db;
+      if (!persistDraining) {
+        persistDraining = true;
+        persistChain = persistChain.then(async () => {
+          try {
+            while (pendingPersistDb) {
+              const snapshot = pendingPersistDb;
+              pendingPersistDb = null;
+              await runPersistOnce(snapshot);
+            }
+          } finally {
+            persistDraining = false;
+          }
+        });
+      }
+      return persistChain;
+    };
+
     const schedule = (db: DB, immediate = false) => {
       if (!get().ready) {
         log.warn("skip persist before store init completes");
         return;
       }
-      if (saveTimer) clearTimeout(saveTimer);
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
       if (immediate) {
         void persist(db);
         return;
       }
-      saveTimer = setTimeout(() => void persist(db), 300);
+      saveTimer = setTimeout(() => {
+        saveTimer = null;
+        void persist(db);
+      }, 300);
     };
 
     const commit = (fn: (db: DB) => DB, immediate = false) => {
@@ -369,55 +400,58 @@ export function createTodoStore(adapter: PlatformAdapter) {
       init: async () => {
         if (get().ready || initializing) return;
         initializing = true;
-        let raw: Partial<DB> | null = null;
-        let warning: string | null = null;
         try {
-          const res = await adapter.loadDb();
-          raw = res.db;
-          warning = res.warning ?? null;
-        } catch {
+          let raw: Partial<DB> | null = null;
+          let warning: string | null = null;
           try {
-            const text = await kvGetSafe(LS_KEY);
-            if (text) raw = JSON.parse(text) as DB;
+            const res = await adapter.loadDb();
+            raw = res.db;
+            warning = res.warning ?? null;
           } catch {
-            raw = null;
+            try {
+              const text = await kvGetSafe(LS_KEY);
+              if (text) raw = JSON.parse(text) as DB;
+            } catch {
+              raw = null;
+            }
           }
-        }
-        if (!raw) {
-          const stored = (await kvGetSafe(DEVICE_KEY)) || newDeviceId();
-          await kvSetSafe(DEVICE_KEY, stored);
-          raw = createDB(stored);
-        }
-        const db = normalizeDb(raw);
-        setActiveLocale(resolveLocale(db.settings.language));
-        await kvSetSafe(DEVICE_KEY, db.deviceId);
-        set({ db, ready: true, loadWarning: warning });
-        void persist(db);
+          if (!raw) {
+            const stored = (await kvGetSafe(DEVICE_KEY)) || newDeviceId();
+            await kvSetSafe(DEVICE_KEY, stored);
+            raw = createDB(stored);
+          }
+          const db = normalizeDb(raw);
+          setActiveLocale(resolveLocale(db.settings.language));
+          await kvSetSafe(DEVICE_KEY, db.deviceId);
+          set({ db, ready: true, loadWarning: warning });
+          await persist(db);
 
-        // 自动清理过期已完成任务（软删除，保证多端一致）
-        const days = db.settings.autoPurgeCompletedDays;
-        if (days > 0) {
-          const cutoff = nowMs() - days * 86400000;
-          const stale = db.tasks.filter(
-            (t) => t.completed && !t.deletedAt && t.completedAt && t.completedAt < cutoff,
-          );
-          if (stale.length > 0) {
-            const ids = new Set(stale.map((t) => t.id));
-            commit(
-              (d) => ({
-                ...d,
-                tasks: d.tasks.map((t) =>
-                  ids.has(t.id)
-                    ? { ...t, deletedAt: nowMs(), ...touch(d.deviceId) }
-                    : t,
-                ),
-              }),
-              true,
+          // 自动清理过期已完成任务（软删除，保证多端一致）
+          const days = db.settings.autoPurgeCompletedDays;
+          if (days > 0) {
+            const cutoff = nowMs() - days * 86400000;
+            const stale = db.tasks.filter(
+              (t) => t.completed && !t.deletedAt && t.completedAt && t.completedAt < cutoff,
             );
+            if (stale.length > 0) {
+              const ids = new Set(stale.map((t) => t.id));
+              commit(
+                (d) => ({
+                  ...d,
+                  tasks: d.tasks.map((t) =>
+                    ids.has(t.id)
+                      ? { ...t, deletedAt: nowMs(), ...touch(d.deviceId) }
+                      : t,
+                  ),
+                }),
+                true,
+              );
+            }
           }
+          get().checkMyDayRollover();
+        } finally {
+          initializing = false;
         }
-        initializing = false;
-        get().checkMyDayRollover();
       },
 
       checkMyDayRollover: (today = todayISO()) => {
@@ -1337,6 +1371,7 @@ export function createTodoStore(adapter: PlatformAdapter) {
             [colCompleted]: !isEvent && task.completed ? yesLabel : "",
             [colSteps]: task.steps
               .filter((s) => !s.deletedAt)
+              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
               .map((s) => `${s.completed ? "[x]" : "[ ]"} ${s.title}`)
               .join(" | "),
           };
@@ -1528,9 +1563,19 @@ export function createTodoStore(adapter: PlatformAdapter) {
           // 附件：把本地已有、尚未上传的文件推上去（任务附件 + 列表/智能视图主题图 + 头像）
           try {
             const base = await remoteBase(s);
-            const uploadedRaw = (await kvGetSafe(UPLOADED_KEY)) ?? "[]";
-            const uploaded: string[] = JSON.parse(uploadedRaw);
-            const known = new Set(uploaded);
+            const uploadedRaw = (await kvGetSafe(UPLOADED_KEY)) ?? "{}";
+            let uploadedByBase: Record<string, string[]> = {};
+            try {
+              const parsed = JSON.parse(uploadedRaw) as unknown;
+              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                uploadedByBase = parsed as Record<string, string[]>;
+              }
+            } catch {
+              uploadedByBase = {};
+            }
+            const known = new Set(
+              Array.isArray(uploadedByBase[base]) ? uploadedByBase[base] : [],
+            );
             const files = new Map<string, string>();
             for (const t of outcome.db.tasks) {
               for (const a of t.attachments ?? []) {
@@ -1558,15 +1603,23 @@ export function createTodoStore(adapter: PlatformAdapter) {
               if (known.has(relPath)) continue;
               if (!(await adapter.attachmentExists(relPath))) continue;
               const b64 = await adapter.attachmentRead(relPath);
-              await adapter.webdavUploadBinary(
+              const uploadRes = await adapter.webdavUploadBinary(
                 base + relPath,
                 cfg.user,
                 cfg.password,
                 b64,
               );
-              known.add(relPath);
+              if (uploadRes && uploadRes.status >= 200 && uploadRes.status < 300) {
+                known.add(relPath);
+              } else {
+                log.warn("Attachment upload returned non-2xx status", {
+                  relPath,
+                  status: uploadRes?.status,
+                });
+              }
             }
-            await kvSetSafe(UPLOADED_KEY, JSON.stringify([...known]));
+            uploadedByBase[base] = [...known];
+            await kvSetSafe(UPLOADED_KEY, JSON.stringify(uploadedByBase));
           } catch (err) {
             /* 附件同步失败不影响主数据 */
             log.warn("Attachment sync failed (non-fatal)", {
@@ -1574,9 +1627,12 @@ export function createTodoStore(adapter: PlatformAdapter) {
             });
           }
 
+          // 合并同步期间本地可能发生的新编辑与设置变更，避免旧快照覆盖最新本地状态
+          const latest = get().db;
+          const reconciled = mergeDB(latest, outcome.db).db;
           const next: DB = {
-            ...outcome.db,
-            settings: { ...outcome.db.settings, lastSyncAt: Date.now() },
+            ...reconciled,
+            settings: { ...latest.settings, lastSyncAt: Date.now() },
           };
           get().replaceDb(next);
           set({
@@ -1597,6 +1653,18 @@ export function createTodoStore(adapter: PlatformAdapter) {
         if (get().ready) {
           get().checkMyDayRollover();
         }
+      },
+
+      flushSave: async () => {
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+          if (get().ready) {
+            await persist(get().db);
+            return;
+          }
+        }
+        await persistChain;
       },
     };
   });

@@ -30,6 +30,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useI18n } from "../../hooks/useI18n";
+import { useSystemDark } from "../../hooks/useSystemDark";
 import { useStore } from "../../store/useStore";
 import {
   DEFAULT_LIST_ID,
@@ -168,7 +169,7 @@ export function MainPane({
   const [calendarDate, setCalendarDate] = useState(() => todayISO());
   const [calendarQuickKind, setCalendarQuickKind] = useState<TaskKind>("event");
   const [kindTab, setKindTab] = useState<TaskKind>("todo");
-  const [showPastEvents, setShowPastEvents] = useState(false);
+  const [showPastEvents, setShowPastEvents] = useState<boolean | null>(null);
   const [weekPlannerOpen, setWeekPlannerOpen] = useState(false);
   const [skipPlannerAnim, setSkipPlannerAnim] = useState(false);
   const weekPlannerOpenRef = useRef(false);
@@ -218,11 +219,10 @@ export function MainPane({
     [sorted, query],
   );
   const info = headerInfo(db, view, locale);
+  const systemDark = useSystemDark();
   const isDark =
     db.settings.theme === "dark" ||
-    (db.settings.theme === "system" &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+    (db.settings.theme === "system" && systemDark);
 
   const listColorMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -570,7 +570,7 @@ export function MainPane({
     setTaskMenu(null);
     setDatePickerTarget(null);
     setKindTab("todo");
-    setShowPastEvents(false);
+    setShowPastEvents(null);
   }, [view, isMyDay, isTomorrow, narrow]);
 
   const startRename = () => {
@@ -974,26 +974,30 @@ export function MainPane({
                       );
                     },
                   )}
-                  {!isCompleted && eventAgenda.pastCount > 0 ? (
-                    <div className="section-block">
-                      <SectionHeader
-                        title={t("calendar.pastSection")}
-                        count={eventAgenda.pastCount}
-                        collapsed={!showPastEvents && eventAgenda.upcomingCount > 0}
-                        onToggle={() => setShowPastEvents((v) => !v)}
-                      />
-                      {showPastEvents || eventAgenda.upcomingCount === 0
-                        ? eventAgenda.past.flatMap((section) =>
-                            section.tasks.map((task) => (
-                              <TaskRow
-                                key={task.id}
-                                {...rowProps(task, view.type === "smart")}
-                              />
-                            )),
-                          )
-                        : null}
-                    </div>
-                  ) : null}
+                  {!isCompleted && eventAgenda.pastCount > 0 ? (() => {
+                    const pastExpanded =
+                      showPastEvents ?? eventAgenda.upcomingCount === 0;
+                    return (
+                      <div className="section-block">
+                        <SectionHeader
+                          title={t("calendar.pastSection")}
+                          count={eventAgenda.pastCount}
+                          collapsed={!pastExpanded}
+                          onToggle={() => setShowPastEvents(!pastExpanded)}
+                        />
+                        {pastExpanded
+                          ? eventAgenda.past.flatMap((section) =>
+                              section.tasks.map((task) => (
+                                <TaskRow
+                                  key={task.id}
+                                  {...rowProps(task, view.type === "smart")}
+                                />
+                              )),
+                            )
+                          : null}
+                      </div>
+                    );
+                  })() : null}
                 </>
               )
             ) : groupedView ? (

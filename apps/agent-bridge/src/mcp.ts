@@ -29,9 +29,21 @@ import { createToolSpecs, type McpDeps } from "./mcp-tools";
 
 export type { McpDeps } from "./mcp-tools";
 
-const SERVER_INFO = { name: "todo-mcp", version: "0.1.0" } as const;
+const SERVER_INFO = {
+  name: "todo-mcp",
+  version: process.env.npm_package_version || "0.4.0",
+} as const;
 const DEFAULT_HTTP_PORT = 8787;
 const MAX_BODY_BYTES = 1_000_000;
+const SESSION_TTL_MS = 30 * 60 * 1000;
+const MAX_HTTP_SESSIONS = 100;
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super("Request body is too large.");
+    this.name = "PayloadTooLargeError";
+  }
+}
 
 export const HELP_TEXT = `todo-mcp — MCP server for MacroHard Todo over WebDAV.
 
@@ -129,16 +141,21 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
+    let settled = false;
     req.on("data", (chunk: Buffer) => {
+      if (settled) return;
       size += chunk.length;
       if (size > MAX_BODY_BYTES) {
-        reject(new Error("Request body is too large."));
-        req.destroy();
+        settled = true;
+        req.pause();
+        reject(new PayloadTooLargeError());
         return;
       }
       chunks.push(chunk);
     });
     req.on("end", () => {
+      if (settled) return;
+      settled = true;
       const text = Buffer.concat(chunks).toString("utf8").trim();
       if (!text) {
         resolve(undefined);
@@ -150,7 +167,11 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     });
-    req.on("error", (error) => reject(error));
+    req.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    });
   });
 }
 
@@ -204,6 +225,34 @@ export function createTodoMcpServer(deps: McpDeps = {}): McpServer {
 interface HttpSession {
   server: McpServer;
   transport: StreamableHTTPServerTransport;
+  lastActiveAt: number;
+}
+
+function pruneSessions(sessions: Map<string, HttpSession>, now = Date.now()): void {
+  for (const [id, session] of sessions.entries()) {
+    if (now - session.lastActiveAt > SESSION_TTL_MS) {
+      sessions.delete(id);
+      void session.transport.close();
+      void session.server.close();
+    }
+  }
+  while (sessions.size >= MAX_HTTP_SESSIONS) {
+    let oldestId: string | undefined;
+    let oldestTime = Infinity;
+    for (const [id, session] of sessions.entries()) {
+      if (session.lastActiveAt < oldestTime) {
+        oldestTime = session.lastActiveAt;
+        oldestId = id;
+      }
+    }
+    if (!oldestId) break;
+    const evicted = sessions.get(oldestId);
+    sessions.delete(oldestId);
+    if (evicted) {
+      void evicted.transport.close();
+      void evicted.server.close();
+    }
+  }
 }
 
 function headerSessionId(req: IncomingMessage): string | undefined {
@@ -251,10 +300,22 @@ async function handleHttpRequest(
   }
 
   if (req.method === "POST") {
+    pruneSessions(sessions);
     let parsedBody: unknown;
     try {
       parsedBody = await readJsonBody(req);
-    } catch {
+    } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        sendJson(res, 413, {
+          ok: false,
+          error: {
+            code: "INVALID_INPUT",
+            message: "Request body exceeds the maximum allowed size (1 MB).",
+          },
+        });
+        req.destroy();
+        return;
+      }
       sendJson(res, 400, {
         ok: false,
         error: {
@@ -268,6 +329,7 @@ async function handleHttpRequest(
     const sessionId = headerSessionId(req);
     const existing = sessionId ? sessions.get(sessionId) : undefined;
     if (existing) {
+      existing.lastActiveAt = Date.now();
       try {
         await existing.transport.handleRequest(req, res, parsedBody);
       } catch {
@@ -301,7 +363,7 @@ async function handleHttpRequest(
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (id) => {
-        sessions.set(id, { server, transport });
+        sessions.set(id, { server, transport, lastActiveAt: Date.now() });
       },
     });
     transport.onclose = () => {

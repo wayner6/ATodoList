@@ -604,5 +604,21 @@ describe("event semantics", () => {
       () => updateTask(created.db, created.result.id, { startDate: null }, AGENT_ID),
       "INVALID_INPUT",
     );
+    expectCode(
+      () => setMyDay(created.db, created.result.id, "2026-12-09", AGENT_ID),
+      "INVALID_INPUT",
+    );
+    expectCode(
+      () => updateTask(created.db, created.result.id, { myDay: "2026-12-09" }, AGENT_ID),
+      "INVALID_INPUT",
+    );
+
+    const pastEvent = createTask(
+      { ...db, settings: { ...db.settings, showOverdueInMyDay: true } },
+      { listId: DEFAULT_LIST_ID, title: "旧日程", kind: "event", startDate: "2020-01-01" },
+      AGENT_ID,
+    );
+    const myDayList = listTasks(pastEvent.db, { filter: "myDay" });
+    expect(myDayList.result.some((t) => t.id === pastEvent.result.id)).toBe(false);
   });
 });

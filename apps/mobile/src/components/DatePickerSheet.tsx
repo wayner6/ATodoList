@@ -54,6 +54,7 @@ function nextMondayISO(fromISO: string): string {
 export function DatePickerSheet({
   visible,
   value,
+  timeValue,
   weekStartsOn,
   initialMode = "presets",
   onClose,
@@ -250,7 +251,7 @@ export function DatePickerSheet({
                     pressed && { backgroundColor: palette.bgGrouped },
                   ]}
                   onPress={() => {
-                    onConfirm(today, undefined);
+                    onConfirm(today, timeValue);
                     onClose();
                   }}
                 >
@@ -271,7 +272,7 @@ export function DatePickerSheet({
                     pressed && { backgroundColor: palette.bgGrouped },
                   ]}
                   onPress={() => {
-                    onConfirm(tomorrowISO, undefined);
+                    onConfirm(tomorrowISO, timeValue);
                     onClose();
                   }}
                 >
@@ -292,7 +293,7 @@ export function DatePickerSheet({
                     pressed && { backgroundColor: palette.bgGrouped },
                   ]}
                   onPress={() => {
-                    onConfirm(nextMonISO, undefined);
+                    onConfirm(nextMonISO, timeValue);
                     onClose();
                   }}
                 >
@@ -363,7 +364,7 @@ export function DatePickerSheet({
                       setYearMonthOpen(false);
                       return;
                     }
-                    onConfirm(selectedDate ?? today, undefined);
+                    onConfirm(selectedDate ?? today, timeValue);
                     onClose();
                   }}
                   hitSlop={10}

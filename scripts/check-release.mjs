@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SEMVER_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
@@ -183,8 +183,27 @@ function main() {
   const rootDir = resolve(import.meta.dirname, "..");
 
   const getFlagValue = (name) => {
-    const idx = args.indexOf(name);
-    return idx >= 0 ? args[idx + 1] : undefined;
+    const prefix = `${name}=`;
+    for (let i = 0; i < args.length; i += 1) {
+      const arg = args[i];
+      if (arg === name) {
+        const val = args[i + 1];
+        if (!val || val.startsWith("--")) {
+          console.error(`Missing value for flag ${name}`);
+          process.exit(1);
+        }
+        return val;
+      }
+      if (arg.startsWith(prefix)) {
+        const val = arg.slice(prefix.length);
+        if (!val) {
+          console.error(`Missing value for flag ${name}`);
+          process.exit(1);
+        }
+        return val;
+      }
+    }
+    return undefined;
   };
 
   const extractTarget = getFlagValue("--extract-notes");
@@ -218,13 +237,23 @@ function main() {
   }
 
   console.log(
-    `Release consistency OK: v${result.version} (${Object.keys(result.versions).length} manifests + Cargo.lock + CHANGELOG.md verified, prerelease=${result.prerelease})`,
+    `Release consistency OK: v${result.version} (${Object.keys(result.versions).length} files incl. Cargo.lock + CHANGELOG.md verified, prerelease=${result.prerelease})`,
   );
 }
 
-const isEntrypoint =
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+function isSameFile(entryArg) {
+  try {
+    const selfPath = realpathSync(fileURLToPath(import.meta.url));
+    const entryPath = realpathSync(resolve(entryArg));
+    return process.platform === "win32"
+      ? selfPath.toLowerCase() === entryPath.toLowerCase()
+      : selfPath === entryPath;
+  } catch {
+    return import.meta.url === pathToFileURL(resolve(entryArg)).href;
+  }
+}
+
+const isEntrypoint = Boolean(process.argv[1] && isSameFile(process.argv[1]));
 
 if (isEntrypoint) {
   main();

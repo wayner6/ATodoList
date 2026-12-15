@@ -14,10 +14,12 @@ import {
   buildTimelineBuckets,
   calendarMonthGrid,
   completedTasksForView,
+  createLogger,
   dateToISO,
   displayListName,
   dueDateLabel,
   eventsForView,
+  formatLogError,
   formatTaskScheduleLabel,
   formatYearMonth,
   getChineseDayBadge,
@@ -97,8 +99,22 @@ const THEME_MODES: DesktopWidgetThemeMode[] = [
   "night",
 ];
 
+const widgetLog = createLogger("desktop.widget");
+
 function sendAction(action: WidgetActionPayload) {
-  void emitTo("main", WIDGET_EVENT_ACTION, action).catch(() => {});
+  return emitTo("main", WIDGET_EVENT_ACTION, action).catch((err) => {
+    widgetLog.debug("emit widget action failed", {
+      type: action.type,
+      error: formatLogError(err),
+    });
+    if (action.type === "closeWidget") {
+      void api.closeWidgetWindow().catch((closeErr) => {
+        widgetLog.debug("fallback closeWidgetWindow failed", {
+          error: formatLogError(closeErr),
+        });
+      });
+    }
+  });
 }
 
 export function DesktopWidget() {
@@ -152,16 +168,32 @@ export function DesktopWidget() {
           };
         });
       })
-      .catch(() => {});
+      .catch((err) => {
+        widgetLog.debug("widget fallback loadDb failed", {
+          error: formatLogError(err),
+        });
+      });
 
     void listen<WidgetStatePayload>(WIDGET_EVENT_STATE, (event) => {
       applyPayload(event.payload);
     })
       .then((fn) => {
+        if (!active) {
+          fn();
+          return;
+        }
         unlisten = fn;
-        void emitTo("main", WIDGET_EVENT_REQUEST_STATE, {}).catch(() => {});
+        void emitTo("main", WIDGET_EVENT_REQUEST_STATE, {}).catch((err) => {
+          widgetLog.debug("request widget state failed", {
+            error: formatLogError(err),
+          });
+        });
       })
-      .catch(() => {});
+      .catch((err) => {
+        widgetLog.debug("listen widget state failed", {
+          error: formatLogError(err),
+        });
+      });
 
     return () => {
       active = false;
@@ -403,7 +435,11 @@ export function DesktopWidget() {
   const activeOpenViewKey = mode === "calendar" ? "smart:calendar" : effectiveViewKey;
 
   const activeTasksCount =
-    mode === "calendar" ? selectedDayTasks.length : listTasks.length;
+    mode === "calendar"
+      ? selectedDayTasks.length
+      : mode === "timeline"
+        ? timelineBuckets.timed.length + timelineBuckets.allDay.length
+        : listTasks.length;
 
   const modeLabel = (value: DesktopWidgetDisplayMode) => {
     switch (value) {
@@ -1018,30 +1054,42 @@ export function DesktopWidget() {
           timelineBuckets.allDay.length === 0 ? (
             <div className="widget-empty">{emptyLabel()}</div>
           ) : null}
-          {timelineBuckets.timed.map((task) => (
-            <div
-              className="widget-timeline-row"
-              key={task.id}
-              onClick={() => openTask(task.id)}
-            >
-              <span className="widget-timeline-time">
-                <ClockIcon size={11} />
-                {task.dueTime}
-              </span>
-              <button
-                type="button"
-                className="widget-check-btn"
-                aria-label={t("task.complete", undefined, locale)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  sendAction({ type: "toggleComplete", id: task.id });
-                }}
+          {timelineBuckets.timed.map((task) => {
+            const eventItem = isEventTask(task);
+            const timeLabel = eventItem
+              ? task.startTime && task.dueTime && task.dueTime !== task.startTime
+                ? `${task.startTime}-${task.dueTime}`
+                : task.startTime || task.dueTime
+              : task.dueTime;
+            return (
+              <div
+                className="widget-timeline-row"
+                key={task.id}
+                onClick={() => openTask(task.id)}
               >
-                <CheckIcon size={11} strokeWidth={2.5} />
-              </button>
-              <span className="widget-task-title">{task.title}</span>
-            </div>
-          ))}
+                <span className="widget-timeline-time">
+                  <ClockIcon size={11} />
+                  {timeLabel}
+                </span>
+                {eventItem ? (
+                  <span className="widget-event-dot" aria-hidden="true" />
+                ) : (
+                  <button
+                    type="button"
+                    className="widget-check-btn"
+                    aria-label={t("task.complete", undefined, locale)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      sendAction({ type: "toggleComplete", id: task.id });
+                    }}
+                  >
+                    <CheckIcon size={11} strokeWidth={2.5} />
+                  </button>
+                )}
+                <span className="widget-task-title">{task.title}</span>
+              </div>
+            );
+          })}
           {timelineBuckets.allDay.length > 0 ? (
             <div className="widget-section">
               <div className="widget-section-head">

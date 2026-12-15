@@ -27,22 +27,36 @@ export default function AddTaskScreen() {
   const palette = usePalette();
   const { locale, t } = useI18n();
   const db = useMobileStore((s) => s.db);
+  const ready = useMobileStore((s) => s.ready);
+  const init = useMobileStore((s) => s.init);
   const addTask = useMobileStore((s) => s.addTask);
 
   const lists = activeLists(db);
   const target =
     lists.find((list) => list.id === listId) ?? lists[0] ?? undefined;
   const [title, setTitle] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = () => {
+  const submit = async () => {
     const trimmed = title.trim();
-    if (!trimmed) return;
-    const targetListId = target?.id ?? DEFAULT_LIST_ID;
-    addTask({ listId: targetListId, title: trimmed });
-    if (target) {
-      router.replace(`/list/list:${target.id}`);
-    } else {
-      router.back();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    try {
+      if (!useMobileStore.getState().ready) {
+        await init();
+      }
+      const latestLists = activeLists(useMobileStore.getState().db);
+      const resolvedTarget =
+        latestLists.find((list) => list.id === listId) ?? latestLists[0];
+      const targetListId = resolvedTarget?.id ?? DEFAULT_LIST_ID;
+      addTask({ listId: targetListId, title: trimmed });
+      if (resolvedTarget) {
+        router.replace(`/list/list:${resolvedTarget.id}`);
+      } else {
+        router.back();
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -81,7 +95,7 @@ export default function AddTaskScreen() {
             autoFocus
             value={title}
             onChangeText={setTitle}
-            onSubmitEditing={submit}
+            onSubmitEditing={() => void submit()}
             placeholder={t("task.addPlaceholder")}
             placeholderTextColor={palette.textMuted}
             returnKeyType="done"
@@ -95,8 +109,8 @@ export default function AddTaskScreen() {
             ]}
           />
           <Pressable
-            onPress={submit}
-            disabled={!title.trim()}
+            onPress={() => void submit()}
+            disabled={!title.trim() || submitting || !ready}
             style={[
               styles.button,
               {

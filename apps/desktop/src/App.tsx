@@ -45,6 +45,7 @@ import {
 } from "./components/widget/widgetProtocol";
 import { Sidebar } from "./components/layout/Sidebar";
 import { MainPane } from "./components/layout/MainPane";
+import { TitleBar } from "./components/layout/TitleBar";
 import { TaskDetail } from "./components/task/TaskDetail";
 import { SettingsPage } from "./components/settings/SettingsPage";
 import { ConfirmDialog } from "./components/dialogs/ConfirmDialog";
@@ -65,6 +66,7 @@ import {
 } from "./utils/updater";
 
 const updaterLog = createLogger("desktop.updater");
+const runtimeLog = createLogger("desktop.runtime");
 
 const notified = new Set<string>();
 const NARROW_QUERY = "(max-width: 760px)";
@@ -80,6 +82,8 @@ export default function App() {
   const loadWarning = useStore((s) => s.loadWarning);
   const updateSettings = useStore((s) => s.updateSettings);
   const { locale, t } = useI18n();
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const [warningDismissed, setWarningDismissed] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -184,10 +188,89 @@ export default function App() {
     return () => mq.removeEventListener("change", apply);
   }, []);
 
-  // 切换视图后收起抽屉
+  const startupAppliedRef = useRef(false);
+
+  // 外观偏好实时同步到根元素（画布氛围色、通透度、密度、强调色、字号）
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.backdrop = db.settings.glassBackdrop ?? "mist";
+    root.dataset.glass = db.settings.glassIntensity ?? "balanced";
+    root.dataset.density = db.settings.uiDensity ?? "comfortable";
+    root.dataset.accent = db.settings.accentColor ?? "sapphire";
+    root.dataset.fontSize = db.settings.fontSize ?? "medium";
+  }, [
+    db.settings.glassBackdrop,
+    db.settings.glassIntensity,
+    db.settings.uiDensity,
+    db.settings.accentColor,
+    db.settings.fontSize,
+  ]);
+
+  // 同步窗口关闭行为（缩到托盘 vs 直接退出）到 Rust 后端
+  useEffect(() => {
+    if (!ready) return;
+    void api
+      .setCloseBehavior(db.settings.closeBehavior === "quit")
+      .catch((err) => {
+        runtimeLog.debug("setCloseBehavior failed", {
+          error: formatLogError(err),
+        });
+      });
+  }, [ready, db.settings.closeBehavior]);
+
+  // 启动习惯：默认打开页面 + 启动静默缩到托盘
+  useEffect(() => {
+    if (!ready || startupAppliedRef.current) return;
+    startupAppliedRef.current = true;
+    const st = useStore.getState();
+    const startup = st.db.settings.startupView ?? "myday";
+    if (startup === "planned" || startup === "calendar" || startup === "all") {
+      st.setView({ type: "smart", id: startup });
+    } else if (startup === "last" && st.db.settings.lastViewKey) {
+      const key = st.db.settings.lastViewKey;
+      if (key.startsWith("list:")) {
+        const listId = key.slice(5);
+        if (st.db.lists.some((l) => l.id === listId && !l.deletedAt)) {
+          st.setView({ type: "list", id: listId });
+        }
+      } else if (key.startsWith("smart:")) {
+        const smartId = key.slice(6);
+        if (
+          smartId === "myday" ||
+          smartId === "tomorrow" ||
+          smartId === "important" ||
+          smartId === "planned" ||
+          smartId === "calendar" ||
+          smartId === "all" ||
+          smartId === "completed"
+        ) {
+          st.setView({ type: "smart", id: smartId });
+        }
+      }
+    }
+    if (st.db.settings.startMinimized) {
+      void api.hideMainWindow().catch((err) => {
+        runtimeLog.debug("hideMainWindow on startup failed", {
+          error: formatLogError(err),
+        });
+      });
+    }
+  }, [ready]);
+
+  // 切换视图后收起抽屉，并在启用「记住上次页面」时持久化 lastViewKey
   useEffect(() => {
     setSidebarOpen(false);
-  }, [view]);
+    if (!ready) return;
+    const key =
+      view.type === "smart" ? `smart:${view.id}` : `list:${view.id}`;
+    const st = useStore.getState();
+    if (
+      st.db.settings.startupView === "last" &&
+      st.db.settings.lastViewKey !== key
+    ) {
+      st.updateSettings({ lastViewKey: key });
+    }
+  }, [view, ready]);
 
   // 主题
   useEffect(() => {
@@ -195,29 +278,77 @@ export default function App() {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
       const dark = theme === "dark" || (theme === "system" && mq.matches);
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-      void api.setTitleBarTheme(dark).catch(() => {
-        /* 浏览器预览或非 Windows 环境 */
+      const resolvedTheme = dark ? "dark" : "light";
+      document.documentElement.dataset.theme = resolvedTheme;
+      void api.setTitleBarTheme(dark).catch((err) => {
+        runtimeLog.debug("setTitleBarTheme failed", {
+          error: formatLogError(err),
+        });
       });
+      const st = useStore.getState();
+      if (st.ready && st.db.settings.desktopWidget?.enabled) {
+        const payload: WidgetStatePayload = {
+          db: st.db,
+          resolvedTheme,
+          locale: localeRef.current,
+        };
+        void emitTo("widget", WIDGET_EVENT_STATE, payload).catch((err) => {
+          runtimeLog.debug("emit theme update to widget failed", {
+            error: formatLogError(err),
+          });
+        });
+      }
     };
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, [db.settings.theme]);
 
-  // 全局快捷键 -> 聚焦快速添加
+  // 全局快捷键 -> 聚焦快速添加；托盘退出前刷新防抖落盘
   useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    listen("global-quick-add", () => {
-      useStore.getState().focusQuickAdd();
-    })
-      .then((fn) => {
-        unlisten = fn;
-      })
-      .catch(() => {
-        /* 浏览器环境 */
-      });
-    return () => unlisten?.();
+    let active = true;
+    const unlisteners: (() => void)[] = [];
+    const register = (p: Promise<() => void>) => {
+      void p
+        .then((fn) => {
+          if (!active) {
+            fn();
+            return;
+          }
+          unlisteners.push(fn);
+        })
+        .catch((err) => {
+          runtimeLog.debug("register window listener skipped", {
+            error: formatLogError(err),
+          });
+        });
+    };
+    register(
+      listen("global-quick-add", () => {
+        useStore.getState().focusQuickAdd();
+      }),
+    );
+    register(
+      listen("app:before-quit", async () => {
+        try {
+          await useStore.getState().flushSave();
+        } catch (err) {
+          runtimeLog.warn("flushSave before quit failed", {
+            error: formatLogError(err),
+          });
+        } finally {
+          void api.confirmQuit().catch((err) => {
+            runtimeLog.debug("confirmQuit failed", {
+              error: formatLogError(err),
+            });
+          });
+        }
+      }),
+    );
+    return () => {
+      active = false;
+      for (const un of unlisteners) un();
+    };
   }, []);
 
   // 禁用浏览器原生右键菜单（保留输入框与已选文本的复制/粘贴体验）
@@ -238,6 +369,10 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") {
         e.preventDefault();
         useStore.getState().focusQuickAdd();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+        e.preventDefault();
+        useStore.getState().openSettings();
       }
       if (e.key === "Escape") {
         const st = useStore.getState();
@@ -354,8 +489,11 @@ export default function App() {
             const body = schedule ? `${listName} · ${schedule}` : listName;
             try {
               sendNotification({ title: task.title, body });
-            } catch {
-              /* ignore */
+            } catch (err) {
+              runtimeLog.warn("sendNotification failed", {
+                taskId: task.id,
+                error: formatLogError(err),
+              });
             }
           }
         }
@@ -414,27 +552,45 @@ export default function App() {
       const payload: WidgetStatePayload = {
         db: st.db,
         resolvedTheme: getResolvedTheme(),
-        locale,
+        locale: localeRef.current,
       };
-      void emitTo("widget", WIDGET_EVENT_STATE, payload).catch(() => {});
+      void emitTo("widget", WIDGET_EVENT_STATE, payload).catch((err) => {
+        runtimeLog.debug("pushStateToWidget failed", {
+          error: formatLogError(err),
+        });
+      });
     };
 
     const initialPrefs = normalizeDesktopWidgetSettings(
       useStore.getState().db.settings.desktopWidget,
     );
     if (initialPrefs.enabled) {
-      void api.openWidgetWindow(initialPrefs).catch(() => {});
+      void api.openWidgetWindow(initialPrefs).catch((err) => {
+        runtimeLog.debug("openWidgetWindow failed", {
+          error: formatLogError(err),
+        });
+      });
     }
+
+    const addListener = async (p: Promise<() => void>) => {
+      const un = await p;
+      if (!active) {
+        un();
+        return;
+      }
+      unlisteners.push(un);
+    };
 
     const bind = async () => {
       try {
-        unlisteners.push(
-          await listen(WIDGET_EVENT_REQUEST_STATE, () => {
+        await addListener(
+          listen(WIDGET_EVENT_REQUEST_STATE, () => {
             if (active) pushStateToWidget();
           }),
         );
-        unlisteners.push(
-          await listen<WidgetActionPayload>(WIDGET_EVENT_ACTION, (event) => {
+        if (!active) return;
+        await addListener(
+          listen<WidgetActionPayload>(WIDGET_EVENT_ACTION, (event) => {
             if (!active) return;
             const action = event.payload;
             const st = useStore.getState();
@@ -497,7 +653,11 @@ export default function App() {
                       height: next.height,
                       clickThrough: next.clickThrough,
                     })
-                    .catch(() => {});
+                    .catch((err) => {
+                      runtimeLog.debug("setWidgetWindowOptions failed", {
+                        error: formatLogError(err),
+                      });
+                    });
                 }
                 break;
               }
@@ -517,14 +677,19 @@ export default function App() {
                 st.updateSettings({
                   desktopWidget: { ...cur, enabled: false },
                 });
-                void api.closeWidgetWindow().catch(() => {});
+                void api.closeWidgetWindow().catch((err) => {
+                  runtimeLog.debug("closeWidgetWindow failed", {
+                    error: formatLogError(err),
+                  });
+                });
                 break;
               }
             }
           }),
         );
-        unlisteners.push(
-          await listen<WidgetBoundsPayload>(WIDGET_EVENT_BOUNDS, (event) => {
+        if (!active) return;
+        await addListener(
+          listen<WidgetBoundsPayload>(WIDGET_EVENT_BOUNDS, (event) => {
             if (!active) return;
             const { x, y, width, height } = event.payload;
             if (boundsTimer) clearTimeout(boundsTimer);
@@ -547,8 +712,9 @@ export default function App() {
             }, 400);
           }),
         );
-        unlisteners.push(
-          await listen(WIDGET_EVENT_CLOSED, () => {
+        if (!active) return;
+        await addListener(
+          listen(WIDGET_EVENT_CLOSED, () => {
             if (!active) return;
             const st = useStore.getState();
             const cur = normalizeDesktopWidgetSettings(
@@ -561,8 +727,9 @@ export default function App() {
             }
           }),
         );
-        unlisteners.push(
-          await listen(TRAY_EVENT_TOGGLE_WIDGET, () => {
+        if (!active) return;
+        await addListener(
+          listen(TRAY_EVENT_TOGGLE_WIDGET, () => {
             if (!active) return;
             const st = useStore.getState();
             const cur = normalizeDesktopWidgetSettings(
@@ -572,14 +739,23 @@ export default function App() {
             const next = { ...cur, enabled: nextEnabled };
             st.updateSettings({ desktopWidget: next });
             if (nextEnabled) {
-              void api.openWidgetWindow(next).catch(() => {});
+              void api.openWidgetWindow(next).catch((err) => {
+                runtimeLog.debug("openWidgetWindow failed", {
+                  error: formatLogError(err),
+                });
+              });
             } else {
-              void api.closeWidgetWindow().catch(() => {});
+              void api.closeWidgetWindow().catch((err) => {
+                runtimeLog.debug("closeWidgetWindow failed", {
+                  error: formatLogError(err),
+                });
+              });
             }
           }),
         );
-        unlisteners.push(
-          await listen(TRAY_EVENT_TOGGLE_CLICKTHROUGH, () => {
+        if (!active) return;
+        await addListener(
+          listen(TRAY_EVENT_TOGGLE_CLICKTHROUGH, () => {
             if (!active) return;
             const st = useStore.getState();
             const cur = normalizeDesktopWidgetSettings(
@@ -589,11 +765,17 @@ export default function App() {
             st.updateSettings({ desktopWidget: next });
             void api
               .setWidgetWindowOptions({ clickThrough: next.clickThrough })
-              .catch(() => {});
+              .catch((err) => {
+                runtimeLog.debug("setWidgetWindowOptions failed", {
+                  error: formatLogError(err),
+                });
+              });
           }),
         );
-      } catch {
-        /* 浏览器预览模式忽略 Tauri 事件 */
+      } catch (err) {
+        runtimeLog.debug("widget listeners skipped", {
+          error: formatLogError(err),
+        });
       }
     };
     void bind();
@@ -603,7 +785,7 @@ export default function App() {
       if (boundsTimer) clearTimeout(boundsTimer);
       for (const un of unlisteners) un();
     };
-  }, [ready, locale]);
+  }, [ready]);
 
   // 数据/主题/语言变化时实时推送给小组件（纯只读广播）
   useEffect(() => {
@@ -611,7 +793,11 @@ export default function App() {
     const resolvedTheme =
       document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     const payload: WidgetStatePayload = { db, resolvedTheme, locale };
-    void emitTo("widget", WIDGET_EVENT_STATE, payload).catch(() => {});
+    void emitTo("widget", WIDGET_EVENT_STATE, payload).catch((err) => {
+      runtimeLog.debug("broadcast state to widget failed", {
+        error: formatLogError(err),
+      });
+    });
   }, [ready, db, locale, db.settings.theme]);
 
   // 同步任务栏 / Dock / 托盘应用角标计数
@@ -619,7 +805,11 @@ export default function App() {
     if (!ready) return;
     const syncBadge = () => {
       const count = computeAppBadgeCount(useStore.getState().db);
-      void api.setAppBadge(count).catch(() => {});
+      void api.setAppBadge(count).catch((err) => {
+        runtimeLog.debug("setAppBadge failed", {
+          error: formatLogError(err),
+        });
+      });
     };
     syncBadge();
     const midnightTimer = setInterval(syncBadge, 60 * 1000);
@@ -712,18 +902,20 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`app-shell ${sidebarOpen ? "sidebar-open" : ""} ${
-        sidebarCollapsed ? "sidebar-collapsed" : ""
-      } ${sidebarResizing ? "sidebar-resizing" : ""} ${
-        settingsOpen ? "settings-mode" : ""
-      }`}
-      style={
-        {
-          "--sidebar-w": `${sidebarCollapsed ? SIDEBAR_RAIL_WIDTH : sidebarWidth}px`,
-        } as CSSProperties
-      }
-    >
+    <div className="app-frame">
+      <TitleBar />
+      <div
+        className={`app-shell ${sidebarOpen ? "sidebar-open" : ""} ${
+          sidebarCollapsed ? "sidebar-collapsed" : ""
+        } ${sidebarResizing ? "sidebar-resizing" : ""} ${
+          settingsOpen ? "settings-mode" : ""
+        }`}
+        style={
+          {
+            "--sidebar-w": `${sidebarCollapsed ? SIDEBAR_RAIL_WIDTH : sidebarWidth}px`,
+          } as CSSProperties
+        }
+      >
       {settingsOpen ? (
         <SettingsPage />
       ) : (
@@ -827,6 +1019,7 @@ export default function App() {
           </button>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

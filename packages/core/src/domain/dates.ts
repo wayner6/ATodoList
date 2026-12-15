@@ -86,10 +86,10 @@ export function dueDateLabel(dueDate?: string, locale?: Locale): string {
   const loc = locale ?? getActiveLocale();
   const today = todayISO();
   if (dueDate === today) return loc === "zh-CN" ? "今天" : "Today";
-  if (dueDate === dateToISO(new Date(Date.now() + 86400000))) {
+  if (dueDate === tomorrowISO(today)) {
     return loc === "zh-CN" ? "明天" : "Tomorrow";
   }
-  if (dueDate === dateToISO(new Date(Date.now() - 86400000))) {
+  if (dueDate === yesterdayISO(today)) {
     return loc === "zh-CN" ? "昨天" : "Yesterday";
   }
   const d = isoToDate(dueDate);
@@ -111,8 +111,8 @@ export function dueLabel(dueDate?: string, dueTime?: string, locale?: Locale): s
   if (!dueDate) return "";
   const loc = locale ?? getActiveLocale();
   const today = todayISO();
-  const tomorrow = dateToISO(new Date(Date.now() + 86400000));
-  const yesterday = dateToISO(new Date(Date.now() - 86400000));
+  const tomorrow = tomorrowISO(today);
+  const yesterday = yesterdayISO(today);
   let base: string;
   if (dueDate === today) base = loc === "zh-CN" ? "今天" : "Today";
   else if (dueDate === tomorrow) base = loc === "zh-CN" ? "明天" : "Tomorrow";
@@ -140,10 +140,10 @@ export function dayLabel(iso: string, locale?: Locale): string {
   const loc = locale ?? getActiveLocale();
   const today = todayISO();
   if (iso === today) return loc === "zh-CN" ? "今天" : "Today";
-  if (iso === dateToISO(new Date(Date.now() + 86400000))) {
+  if (iso === tomorrowISO(today)) {
     return loc === "zh-CN" ? "明天" : "Tomorrow";
   }
-  if (iso === dateToISO(new Date(Date.now() - 86400000))) {
+  if (iso === yesterdayISO(today)) {
     return loc === "zh-CN" ? "昨天" : "Yesterday";
   }
   const d = isoToDate(iso);

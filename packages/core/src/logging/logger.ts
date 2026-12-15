@@ -37,7 +37,7 @@ const LEVEL_RANK: Record<LogLevel, number> = {
   silent: 100,
 };
 
-const URL_CREDENTIALS_RE = /([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi;
+const URL_CREDENTIALS_RE = /([a-z][a-z0-9+.-]*:\/\/)[^/?#\s]+@/gi;
 const BEARER_TOKEN_RE = /(\bBearer\s+)[A-Za-z0-9._~+/=-]+/gi;
 const BASIC_TOKEN_RE = /(\bBasic\s+)[A-Za-z0-9+/=]+/gi;
 const SENSITIVE_KEY_RE =

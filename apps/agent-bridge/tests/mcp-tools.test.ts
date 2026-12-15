@@ -586,7 +586,7 @@ describe("list and group creation tools", () => {
     let asked = 0;
     const result = await call(
       "todo_create_list",
-      { name: "" },
+      { name: "   " },
       server,
       ENV,
       {
@@ -600,6 +600,18 @@ describe("list and group creation tools", () => {
     expect(asked).toBe(0);
     expect(server.gets).toBe(0);
     expect(server.puts).toBe(0);
+  });
+
+  it("todo_update_task clears notes when passed an empty string", async () => {
+    const server = serverWithTasks();
+    const updated = await call(
+      "todo_update_task",
+      { id: "task_overdue", notes: "" },
+      server,
+    );
+    expectOk(updated);
+    const task = updated.envelope.data as Task;
+    expect(task.notes).toBeUndefined();
   });
 
   it("rejects duplicate names and unknown groups without uploading", async () => {

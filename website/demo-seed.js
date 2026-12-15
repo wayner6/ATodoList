@@ -40,7 +40,7 @@
   const deviceId = "web-demo";
 
   const db = {
-    version: 3,
+    schemaVersion: 1,
     deviceId,
     groups: [
       {
@@ -203,7 +203,9 @@
         dueDate: today,
         importance: "normal",
         myDay: today,
-        recurrence: { freq: isZh ? "cn-workdays" : "weekdays", interval: 1 },
+        recurrence: isZh
+          ? { freq: "cn_workday", interval: 1 }
+          : { freq: "weekly", interval: 1, byWeekday: [1, 2, 3, 4, 5] },
         steps: [
           {
             id: "sr1",
@@ -318,16 +320,23 @@
       theme: "light",
       language: lang,
       confirmBeforeDelete: true,
-      soundOnComplete: true,
+      playCompletionSound: true,
       hapticsEnabled: true,
-      addNewOnTop: true,
-      starMovesToTop: true,
+      addTasksOnTop: true,
+      moveStarredToTop: true,
       weekStartsOn: 1,
-      smartLists: { important: true, planned: true, calendar: true, all: true, completed: true },
+      smartListVisibility: {
+        tomorrow: true,
+        important: true,
+        planned: true,
+        calendar: true,
+        all: true,
+        completed: true,
+      },
       autoHideEmptySmartLists: false,
       showDueTodayInMyDay: false,
-      myDayRolloverMode: "prompt",
-      includeOverdueInMyDay: false,
+      myDayRollover: "prompt",
+      showOverdueInMyDay: false,
       reminderEnabled: true,
       appBadgeMode: "myday",
       autoPurgeCompletedDays: 0,

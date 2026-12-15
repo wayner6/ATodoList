@@ -9,15 +9,16 @@ if (!next || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(next)) {
 
 const root = resolve(import.meta.dirname, "..");
 
-function updatePattern(relPath, pattern, replacement) {
+const planned = [];
+
+function planPattern(relPath, pattern, replacement) {
   const full = resolve(root, relPath);
   const raw = readFileSync(full, "utf8");
-  const updated = raw.replace(pattern, replacement);
-  if (updated === raw) {
-    throw new Error(`No version field updated in ${relPath}`);
+  if (!pattern.test(raw)) {
+    throw new Error(`No version field found in ${relPath}`);
   }
-  writeFileSync(full, updated, "utf8");
-  console.log(`Updated ${relPath} -> ${next}`);
+  const updated = raw.replace(pattern, replacement);
+  planned.push({ relPath, full, raw, updated });
 }
 
 const jsonTargets = [
@@ -30,19 +31,28 @@ const jsonTargets = [
 ];
 
 for (const rel of jsonTargets) {
-  updatePattern(rel, /"version":\s*"[^"]+"/, `"version": "${next}"`);
+  planPattern(rel, /"version":\s*"[^"]+"/, `"version": "${next}"`);
 }
 
-updatePattern(
+planPattern(
   "apps/desktop/src-tauri/Cargo.toml",
   /^version\s*=\s*"[^"]+"/m,
   `version = "${next}"`,
 );
-updatePattern(
+planPattern(
   "apps/mobile/app.config.ts",
   /version:\s*"[^"]+"/,
   `version: "${next}"`,
 );
+
+for (const item of planned) {
+  if (item.updated === item.raw) {
+    console.log(`Unchanged ${item.relPath} (already ${next})`);
+    continue;
+  }
+  writeFileSync(item.full, item.updated, "utf8");
+  console.log(`Updated ${item.relPath} -> ${next}`);
+}
 
 console.log(`\nNext steps:`);
 console.log(`  1. Sync Cargo.lock: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`);

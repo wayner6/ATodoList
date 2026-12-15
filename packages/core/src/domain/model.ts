@@ -533,6 +533,20 @@ export function normalizeDesktopWidgetSettings(
   };
 }
 
+export type GlassBackdrop = "mist" | "aurora" | "warm" | "sage" | "minimal";
+export type GlassIntensity = "subtle" | "balanced" | "vivid";
+export type UiDensity = "compact" | "comfortable" | "spacious";
+export type AccentColorPreset =
+  | "sapphire"
+  | "emerald"
+  | "violet"
+  | "amber"
+  | "rose"
+  | "teal";
+export type FontSizePreset = "small" | "medium" | "large";
+export type CloseBehavior = "tray" | "quit";
+export type StartupViewMode = "myday" | "planned" | "calendar" | "all" | "last";
+
 export interface Settings {
   theme: "light" | "dark" | "system";
   /** 界面语言：system（跟随系统，非中文默认英文）| en | zh-CN */
@@ -596,6 +610,22 @@ export interface Settings {
   lastUpdateCheckAt?: number;
   /** 用户选择跳过的版本号（如 `0.3.0`，仅本地保存） */
   skippedUpdateVersion?: string;
+  /** 毛玻璃画布氛围色（仅本地保存） */
+  glassBackdrop?: GlassBackdrop;
+  /** 毛玻璃磨砂通透度（仅本地保存） */
+  glassIntensity?: GlassIntensity;
+  /** 列表与卡片排布密度（仅本地保存） */
+  uiDensity?: UiDensity;
+  /** 全局强调色（仅本地保存） */
+  accentColor?: AccentColorPreset;
+  /** 界面字号（仅本地保存） */
+  fontSize?: FontSizePreset;
+  /** 点击窗口关闭按钮时的行为：缩小到托盘 | 直接退出（仅本地保存） */
+  closeBehavior?: CloseBehavior;
+  /** 启动时默认打开的视图（仅本地保存） */
+  startupView?: StartupViewMode;
+  /** 上次访问的视图 key（用于 startupView === "last"，仅本地保存） */
+  lastViewKey?: string;
 }
 
 export interface DB {
@@ -958,6 +988,7 @@ export function profileDisplay(
 }
 
 export function completeRatio(task: Task): number {
-  if (task.steps.length === 0) return task.completed ? 1 : 0;
-  return task.steps.filter((s) => s.completed).length / task.steps.length;
+  const active = task.steps.filter((s) => !s.deletedAt);
+  if (active.length === 0) return task.completed ? 1 : 0;
+  return active.filter((s) => s.completed).length / active.length;
 }

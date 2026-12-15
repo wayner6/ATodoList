@@ -65,7 +65,9 @@ fn detect_windows_locale() -> Option<String> {
             ) != 0
             {
                 let first_len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
-                let tag = String::from_utf16_lossy(&buf[..first_len]).trim().to_string();
+                let tag = String::from_utf16_lossy(&buf[..first_len])
+                    .trim()
+                    .to_string();
                 if !tag.is_empty() {
                     return Some(tag);
                 }
@@ -96,11 +98,7 @@ fn detect_os_locale() -> Option<String> {
             if first.is_empty() {
                 continue;
             }
-            let base = first
-                .split(['.', '@'])
-                .next()
-                .unwrap_or(first)
-                .trim();
+            let base = first.split(['.', '@']).next().unwrap_or(first).trim();
             if base.eq_ignore_ascii_case("c") || base.eq_ignore_ascii_case("posix") {
                 return Some("en".to_string());
             }
@@ -392,10 +390,12 @@ fn apply_windows_desktop_pin(window: &tauri::WebviewWindow, pin_to_desktop: bool
 fn apply_widget_options(window: &tauri::WebviewWindow, opts: &WidgetWindowOptions) {
     if let (Some(width), Some(height)) = (opts.width, opts.height) {
         let (w, h) = sanitize_widget_size(Some(width), Some(height));
-        let current = window
-            .inner_size()
-            .ok()
-            .and_then(|size| window.scale_factor().ok().map(|scale| size.to_logical::<f64>(scale)));
+        let current = window.inner_size().ok().and_then(|size| {
+            window
+                .scale_factor()
+                .ok()
+                .map(|scale| size.to_logical::<f64>(scale))
+        });
         let changed = current
             .map(|size| (size.width - w).abs() > 1.0 || (size.height - h).abs() > 1.0)
             .unwrap_or(true);
@@ -538,17 +538,39 @@ fn set_tray_language(app: tauri::AppHandle, locale: String) -> Result<(), String
 #[cfg(windows)]
 fn glyph_5x7(ch: char) -> [u8; 7] {
     match ch {
-        '0' => [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110],
-        '1' => [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
-        '2' => [0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111],
-        '3' => [0b01110, 0b10001, 0b00001, 0b00110, 0b00001, 0b10001, 0b01110],
-        '4' => [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010],
-        '5' => [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
-        '6' => [0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110],
-        '7' => [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
-        '8' => [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110],
-        '9' => [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100],
-        '+' => [0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000],
+        '0' => [
+            0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110,
+        ],
+        '1' => [
+            0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110,
+        ],
+        '2' => [
+            0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111,
+        ],
+        '3' => [
+            0b01110, 0b10001, 0b00001, 0b00110, 0b00001, 0b10001, 0b01110,
+        ],
+        '4' => [
+            0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010,
+        ],
+        '5' => [
+            0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110,
+        ],
+        '6' => [
+            0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110,
+        ],
+        '7' => [
+            0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000,
+        ],
+        '8' => [
+            0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110,
+        ],
+        '9' => [
+            0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100,
+        ],
+        '+' => [
+            0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000,
+        ],
         _ => [0; 7],
     }
 }
@@ -893,18 +915,15 @@ fn set_app_badge(app: tauri::AppHandle, count: u32) {
 #[cfg(windows)]
 #[link(name = "dwmapi")]
 extern "system" {
-    fn DwmSetWindowAttribute(
-        hwnd: isize,
-        attr: u32,
-        pv: *const std::ffi::c_void,
-        cb: u32,
-    ) -> i32;
+    fn DwmSetWindowAttribute(hwnd: isize, attr: u32, pv: *const std::ffi::c_void, cb: u32) -> i32;
 }
 
 /// 让 Windows 11 原生标题栏使用与侧栏一致的颜色。
 /// COLORREF 的字节序是 0x00BBGGRR。
 #[cfg(windows)]
 fn apply_caption_theme(window: &tauri::WebviewWindow, dark: bool) {
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWCP_ROUND: u32 = 2;
     const DWMWA_CAPTION_COLOR: u32 = 35;
     const DWMWA_TEXT_COLOR: u32 = 36;
     let (caption, text): (u32, u32) = if dark {
@@ -914,6 +933,12 @@ fn apply_caption_theme(window: &tauri::WebviewWindow, dark: bool) {
     };
     if let Ok(hwnd) = window.hwnd() {
         unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd.0 as isize,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                &DWMWCP_ROUND as *const u32 as *const std::ffi::c_void,
+                4,
+            );
             let _ = DwmSetWindowAttribute(
                 hwnd.0 as isize,
                 DWMWA_CAPTION_COLOR,
@@ -960,10 +985,7 @@ fn setup_tray(app: &tauri::App, init_zh: bool) -> Result<(), Box<dyn std::error:
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, "quit", quit_lbl, true, None::<&str>)?;
-    let menu = Menu::with_items(
-        app,
-        &[&open, &quick, &widget, &click_through, &quit],
-    )?;
+    let menu = Menu::with_items(app, &[&open, &quick, &widget, &click_through, &quit])?;
     let icon = app.default_window_icon().cloned().ok_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
@@ -987,7 +1009,18 @@ fn setup_tray(app: &tauri::App, init_zh: bool) -> Result<(), Box<dyn std::error:
             "widget-clickthrough" => {
                 let _ = app.emit_to("main", "toggle-widget-clickthrough", ());
             }
-            "quit" => app.exit(0),
+            "quit" => {
+                if app.get_webview_window("main").is_some() {
+                    let _ = app.emit_to("main", "app:before-quit", ());
+                    let handle = app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(1500));
+                        handle.exit(0);
+                    });
+                } else {
+                    app.exit(0);
+                }
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -1010,6 +1043,27 @@ fn setup_tray(app: &tauri::App, init_zh: bool) -> Result<(), Box<dyn std::error:
     });
     app.manage(tray);
     Ok(())
+}
+
+static CLOSE_TO_TRAY: AtomicBool = AtomicBool::new(true);
+
+#[tauri::command]
+fn set_close_behavior(quit_on_close: bool) {
+    CLOSE_TO_TRAY.store(!quit_on_close, Ordering::Relaxed);
+}
+
+#[tauri::command]
+fn hide_main_window(app: tauri::AppHandle) {
+    if app.tray_by_id("main-tray").is_some() {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.hide();
+        }
+    }
+}
+
+#[tauri::command]
+fn confirm_quit(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 fn show_main(app: &tauri::AppHandle) {
@@ -1108,10 +1162,23 @@ pub fn run() {
             if label == "main" {
                 match event {
                     tauri::WindowEvent::CloseRequested { api, .. } => {
-                        // 仅在托盘可用时拦截关闭并隐藏到托盘，避免无托盘时窗口关闭后无法唤回。
-                        if window.app_handle().tray_by_id("main-tray").is_some() {
+                        let app_handle = window.app_handle();
+                        let close_to_tray = CLOSE_TO_TRAY.load(Ordering::Relaxed);
+                        if close_to_tray && app_handle.tray_by_id("main-tray").is_some() {
                             api.prevent_close();
                             let _ = window.hide();
+                        } else {
+                            // 直接退出前通知前端完成防抖落盘，防止最后一次编辑丢失
+                            api.prevent_close();
+                            if let Some(widget) = app_handle.get_webview_window("widget") {
+                                let _ = widget.close();
+                            }
+                            let _ = app_handle.emit_to("main", "app:before-quit", ());
+                            let handle = app_handle.clone();
+                            std::thread::spawn(move || {
+                                std::thread::sleep(std::time::Duration::from_millis(1500));
+                                handle.exit(0);
+                            });
                         }
                     }
                     tauri::WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
@@ -1133,6 +1200,8 @@ pub fn run() {
                         {
                             let lp = position.to_logical::<f64>(scale);
                             let ls = size.to_logical::<f64>(scale);
+                            let mut report_x = lp.x;
+                            let mut report_y = lp.y;
                             if !WIDGET_SNAP_GUARD.swap(true, Ordering::Relaxed) {
                                 if let Ok(Some(monitor)) = window.current_monitor() {
                                     let areas = monitor_work_areas(&[monitor]);
@@ -1148,6 +1217,8 @@ pub fn run() {
                                         if (nx - lp.x).abs() > 0.5
                                             || (ny - lp.y).abs() > 0.5
                                         {
+                                            report_x = nx;
+                                            report_y = ny;
                                             let _ = window.set_position(
                                                 tauri::LogicalPosition::new(nx, ny),
                                             );
@@ -1160,8 +1231,8 @@ pub fn run() {
                                 "main",
                                 "widget:bounds",
                                 WidgetBoundsPayload {
-                                    x: lp.x,
-                                    y: lp.y,
+                                    x: report_x,
+                                    y: report_y,
                                     width: ls.width,
                                     height: ls.height,
                                 },
@@ -1236,6 +1307,9 @@ pub fn run() {
             updater::get_runtime_platform,
             updater::check_latest_release,
             updater::download_update_asset,
+            confirm_quit,
+            set_close_behavior,
+            hide_main_window,
         ])
         .run(tauri::generate_context!())
     {
@@ -1296,8 +1370,14 @@ mod badge_tests {
                     }
                 }
 
-                assert!(weight > 0.0, "badge circle missing for size={size} count={count}");
-                assert!(white_pixels > 0, "badge digits missing for size={size} count={count}");
+                assert!(
+                    weight > 0.0,
+                    "badge circle missing for size={size} count={count}"
+                );
+                assert!(
+                    white_pixels > 0,
+                    "badge digits missing for size={size} count={count}"
+                );
 
                 let center = size as f64 / 2.0;
                 let cx = sum_x / weight;
@@ -1325,9 +1405,18 @@ mod widget_tests {
     #[test]
     fn sanitize_widget_size_clamps_and_defaults() {
         assert_eq!(sanitize_widget_size(None, None), (320.0, 440.0));
-        assert_eq!(sanitize_widget_size(Some(100.0), Some(80.0)), (240.0, 120.0));
-        assert_eq!(sanitize_widget_size(Some(2000.0), Some(3000.0)), (800.0, 1000.0));
-        assert_eq!(sanitize_widget_size(Some(f64::NAN), Some(480.0)), (320.0, 480.0));
+        assert_eq!(
+            sanitize_widget_size(Some(100.0), Some(80.0)),
+            (240.0, 120.0)
+        );
+        assert_eq!(
+            sanitize_widget_size(Some(2000.0), Some(3000.0)),
+            (800.0, 1000.0)
+        );
+        assert_eq!(
+            sanitize_widget_size(Some(f64::NAN), Some(480.0)),
+            (320.0, 480.0)
+        );
     }
 
     #[test]

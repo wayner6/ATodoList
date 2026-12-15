@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSystemDark } from "../../hooks/useSystemDark";
 import { createPortal } from "react-dom";
 import {
   DndContext,
@@ -150,11 +151,10 @@ export function Sidebar({
     () => allLists.find((l) => l.id === DEFAULT_LIST_ID),
     [allLists],
   );
+  const systemDark = useSystemDark();
   const isDark =
     db.settings.theme === "dark" ||
-    (db.settings.theme === "system" &&
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches);
+    (db.settings.theme === "system" && systemDark);
   const defaultListAccent =
     defaultList?.theme?.accent ||
     defaultList?.theme?.color ||
@@ -209,13 +209,16 @@ export function Sidebar({
       }
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAccountOpen(false);
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setAccountOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [accountOpen]);
 
@@ -762,6 +765,14 @@ export function Sidebar({
             onClick={createGroup}
           >
             <NewGroupIcon strokeWidth={1.5} />
+          </button>
+          <button
+            className="sidebar-action icon-only"
+            title={`${t("settings.title")} (Ctrl+,)`}
+            aria-label={t("settings.title")}
+            onClick={() => openSettings()}
+          >
+            <SettingsIcon size={16} strokeWidth={1.6} />
           </button>
         </div>
       </div>

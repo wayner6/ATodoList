@@ -7,8 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
-const LATEST_RELEASE_URL: &str =
-    "https://api.github.com/repos/lei-ctyh/MacroHardTodo/releases/latest";
+const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/wayner6/ATodoList/releases/latest";
 
 const ALLOWED_DOWNLOAD_HOSTS: &[&str] = &[
     "github.com",
@@ -52,8 +51,18 @@ struct DownloadProgressPayload {
 }
 
 fn build_http_client(timeout_secs: u64) -> Result<reqwest::Client, String> {
+    let policy = reqwest::redirect::Policy::custom(|attempt| {
+        if attempt.previous().len() >= 5 {
+            return attempt.error("too many redirects");
+        }
+        if validate_github_url(attempt.url().as_str()).is_err() {
+            return attempt.error("refusing redirect to untrusted host");
+        }
+        attempt.follow()
+    });
     reqwest::Client::builder()
         .timeout(Duration::from_secs(timeout_secs))
+        .redirect(policy)
         .user_agent(format!(
             "MacroHardTodo/{} ({}; {})",
             env!("CARGO_PKG_VERSION"),
@@ -71,7 +80,10 @@ fn validate_github_url(raw: &str) -> Result<reqwest::Url, String> {
         return Err(msg("更新地址必须使用 HTTPS", "Update URL must use HTTPS").to_string());
     }
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
-    if !ALLOWED_DOWNLOAD_HOSTS.iter().any(|allowed| *allowed == host) {
+    if !ALLOWED_DOWNLOAD_HOSTS
+        .iter()
+        .any(|allowed| *allowed == host)
+    {
         return Err(msg(
             "拒绝从不受信任的域名下载更新",
             "Refusing to download update from an untrusted host",
@@ -95,7 +107,11 @@ fn sanitize_asset_name(raw: &str) -> Result<String, String> {
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | ' '))
     {
-        return Err(msg("文件名包含非法字符", "Filename contains unsupported characters").to_string());
+        return Err(msg(
+            "文件名包含非法字符",
+            "Filename contains unsupported characters",
+        )
+        .to_string());
     }
     Ok(trimmed.to_string())
 }
@@ -109,10 +125,7 @@ fn parse_sha256_for_asset(sums_content: &str, asset_name: &str) -> Option<String
         let mut parts = line.splitn(2, char::is_whitespace);
         let hash = parts.next()?.trim();
         let rest = parts.next()?.trim().trim_start_matches('*');
-        if hash.len() == 64
-            && hash.bytes().all(|b| b.is_ascii_hexdigit())
-            && rest == asset_name
-        {
+        if hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) && rest == asset_name {
             return Some(hash.to_ascii_lowercase());
         }
     }
@@ -163,7 +176,12 @@ fn reveal_path(path: &Path) -> Result<(), String> {
         std::process::Command::new("explorer.exe")
             .arg(format!("/select,{}", path.to_string_lossy()))
             .spawn()
-            .map_err(|e| format!("{}: {e}", msg("无法打开资源管理器", "Failed to open File Explorer")))?;
+            .map_err(|e| {
+                format!(
+                    "{}: {e}",
+                    msg("无法打开资源管理器", "Failed to open File Explorer")
+                )
+            })?;
     }
     #[cfg(target_os = "macos")]
     {
@@ -171,7 +189,12 @@ fn reveal_path(path: &Path) -> Result<(), String> {
             .arg("-R")
             .arg(path)
             .spawn()
-            .map_err(|e| format!("{}: {e}", msg("无法在访达中显示文件", "Failed to reveal in Finder")))?;
+            .map_err(|e| {
+                format!(
+                    "{}: {e}",
+                    msg("无法在访达中显示文件", "Failed to reveal in Finder")
+                )
+            })?;
     }
     #[cfg(target_os = "linux")]
     {
@@ -179,7 +202,12 @@ fn reveal_path(path: &Path) -> Result<(), String> {
         std::process::Command::new("xdg-open")
             .arg(target)
             .spawn()
-            .map_err(|e| format!("{}: {e}", msg("无法打开文件管理器", "Failed to open file manager")))?;
+            .map_err(|e| {
+                format!(
+                    "{}: {e}",
+                    msg("无法打开文件管理器", "Failed to open file manager")
+                )
+            })?;
     }
     Ok(())
 }
@@ -210,7 +238,12 @@ pub async fn check_latest_release() -> Result<serde_json::Value, String> {
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
-        .map_err(|e| format!("{}: {e}", msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")))?;
+        .map_err(|e| {
+            format!(
+                "{}: {e}",
+                msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
+            )
+        })?;
 
     if !resp.status().is_success() {
         return Err(format!(
@@ -220,9 +253,12 @@ pub async fn check_latest_release() -> Result<serde_json::Value, String> {
         ));
     }
 
-    resp.json::<serde_json::Value>()
-        .await
-        .map_err(|e| format!("{}: {e}", msg("解析版本信息失败", "Failed to parse release JSON")))
+    resp.json::<serde_json::Value>().await.map_err(|e| {
+        format!(
+            "{}: {e}",
+            msg("解析版本信息失败", "Failed to parse release JSON")
+        )
+    })
 }
 
 #[tauri::command]
@@ -238,17 +274,22 @@ pub async fn download_update_asset(
     };
 
     let updates_dir: PathBuf = std::env::temp_dir().join("macrohard-todo-updates");
-    fs::create_dir_all(&updates_dir)
-        .map_err(|e| format!("{}: {e}", msg("创建临时目录失败", "Failed to create temp directory")))?;
+    fs::create_dir_all(&updates_dir).map_err(|e| {
+        format!(
+            "{}: {e}",
+            msg("创建临时目录失败", "Failed to create temp directory")
+        )
+    })?;
     let dest_path = updates_dir.join(&safe_name);
     let tmp_path = updates_dir.join(format!("{safe_name}.part"));
 
     let client = build_http_client(300)?;
-    let mut resp = client
-        .get(url)
-        .send()
-        .await
-        .map_err(|e| format!("{}: {e}", msg("下载安装包失败", "Failed to download update")))?;
+    let mut resp = client.get(url).send().await.map_err(|e| {
+        format!(
+            "{}: {e}",
+            msg("下载安装包失败", "Failed to download update")
+        )
+    })?;
 
     if !resp.status().is_success() {
         return Err(format!(
@@ -261,31 +302,38 @@ pub async fn download_update_asset(
     let total = resp.content_length().unwrap_or(0);
     let mut downloaded: u64 = 0;
     let mut hasher = Sha256::new();
-    let mut file = File::create(&tmp_path)
-        .map_err(|e| format!("{}: {e}", msg("无法创建临时文件", "Failed to create temp file")))?;
+    let mut file = File::create(&tmp_path).map_err(|e| {
+        format!(
+            "{}: {e}",
+            msg("无法创建临时文件", "Failed to create temp file")
+        )
+    })?;
 
-    while let Some(chunk) = resp
-        .chunk()
-        .await
-        .map_err(|e| {
-            let _ = fs::remove_file(&tmp_path);
-            format!("{}: {e}", msg("下载中断", "Download interrupted"))
-        })?
-    {
+    let mut last_emit = std::time::Instant::now()
+        .checked_sub(Duration::from_secs(1))
+        .unwrap_or_else(std::time::Instant::now);
+
+    while let Some(chunk) = resp.chunk().await.map_err(|e| {
+        let _ = fs::remove_file(&tmp_path);
+        format!("{}: {e}", msg("下载中断", "Download interrupted"))
+    })? {
         file.write_all(&chunk).map_err(|e| {
             let _ = fs::remove_file(&tmp_path);
             format!("{}: {e}", msg("写入文件失败", "Failed to write file"))
         })?;
         hasher.update(&chunk);
         downloaded += chunk.len() as u64;
-        let _ = app.emit(
-            "update:download-progress",
-            DownloadProgressPayload {
-                downloaded,
-                total,
-                stage: "downloading",
-            },
-        );
+        if last_emit.elapsed() >= Duration::from_millis(100) || (total > 0 && downloaded >= total) {
+            last_emit = std::time::Instant::now();
+            let _ = app.emit(
+                "update:download-progress",
+                DownloadProgressPayload {
+                    downloaded,
+                    total,
+                    stage: "downloading",
+                },
+            );
+        }
     }
     file.flush()
         .map_err(|e| format!("{}: {e}", msg("写入文件失败", "Failed to flush file")))?;
@@ -303,14 +351,13 @@ pub async fn download_update_asset(
                 stage: "verifying",
             },
         );
-        let sums_resp = client
-            .get(cs_url)
-            .send()
-            .await
-            .map_err(|e| {
-                let _ = fs::remove_file(&tmp_path);
-                format!("{}: {e}", msg("获取 SHA256SUMS.txt 失败", "Failed to fetch SHA256SUMS.txt"))
-            })?;
+        let sums_resp = client.get(cs_url).send().await.map_err(|e| {
+            let _ = fs::remove_file(&tmp_path);
+            format!(
+                "{}: {e}",
+                msg("获取 SHA256SUMS.txt 失败", "Failed to fetch SHA256SUMS.txt")
+            )
+        })?;
         if !sums_resp.status().is_success() {
             let _ = fs::remove_file(&tmp_path);
             return Err(format!(
@@ -321,7 +368,10 @@ pub async fn download_update_asset(
         }
         let sums_text = sums_resp.text().await.map_err(|e| {
             let _ = fs::remove_file(&tmp_path);
-            format!("{}: {e}", msg("读取校验文件失败", "Failed to read checksums"))
+            format!(
+                "{}: {e}",
+                msg("读取校验文件失败", "Failed to read checksums")
+            )
         })?;
         let Some(expected_sha) = parse_sha256_for_asset(&sums_text, &safe_name) else {
             let _ = fs::remove_file(&tmp_path);
@@ -336,7 +386,9 @@ pub async fn download_update_asset(
             logging::error(
                 Some(&app),
                 "rust.updater",
-                &format!("SHA-256 mismatch for {safe_name}: expected {expected_sha}, got {actual_sha}"),
+                &format!(
+                    "SHA-256 mismatch for {safe_name}: expected {expected_sha}, got {actual_sha}"
+                ),
             );
             return Err(msg(
                 "安装包 SHA-256 校验不匹配，已中止并删除下载文件",
@@ -350,8 +402,12 @@ pub async fn download_update_asset(
     if dest_path.exists() {
         let _ = fs::remove_file(&dest_path);
     }
-    fs::rename(&tmp_path, &dest_path)
-        .map_err(|e| format!("{}: {e}", msg("保存安装包失败", "Failed to finalize update file")))?;
+    fs::rename(&tmp_path, &dest_path).map_err(|e| {
+        format!(
+            "{}: {e}",
+            msg("保存安装包失败", "Failed to finalize update file")
+        )
+    })?;
 
     logging::info(
         Some(&app),
@@ -361,10 +417,15 @@ pub async fn download_update_asset(
 
     let mut launched = false;
     #[cfg(target_os = "windows")]
-    if req.launch_installer && safe_name.to_ascii_lowercase().ends_with(".exe") {
+    if req.launch_installer && verified && safe_name.to_ascii_lowercase().ends_with(".exe") {
         std::process::Command::new(&dest_path)
             .spawn()
-            .map_err(|e| format!("{}: {e}", msg("启动安装向导失败", "Failed to launch installer")))?;
+            .map_err(|e| {
+                format!(
+                    "{}: {e}",
+                    msg("启动安装向导失败", "Failed to launch installer")
+                )
+            })?;
         launched = true;
     }
 
