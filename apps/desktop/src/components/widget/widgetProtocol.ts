@@ -3,6 +3,7 @@ import type {
   DesktopWidgetSettings,
   Locale,
   SmartViewId,
+  TaskPriority,
   View,
 } from "@macrohard-todo/core";
 
@@ -36,7 +37,9 @@ export type WidgetActionPayload =
       title: string;
       myDay?: boolean | string;
       important?: boolean;
+      priority?: TaskPriority;
       dueDate?: string;
+      dueTime?: string;
     }
   | { type: "updatePrefs"; patch: Partial<DesktopWidgetSettings> }
   | { type: "openMain"; viewKey?: string; taskId?: string }

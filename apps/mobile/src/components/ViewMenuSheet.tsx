@@ -30,7 +30,6 @@ import {
 } from "lucide-react-native";
 import {
   DEFAULT_LIST_ID,
-  LIST_ACCENT_COLORS,
   THEME_COLORS,
   THEME_PRESETS,
   createLogger,
@@ -114,18 +113,6 @@ export function ViewMenuSheet({
       ...(emoji ? { emoji } : {}),
       ...(accent ? { accent } : {}),
     };
-    const hasAny = Boolean(
-      merged.preset || merged.image || merged.color || merged.emoji || merged.accent,
-    );
-    onSelectTheme(hasAny ? merged : undefined);
-  };
-
-  const applyListAccent = (nextAccent: string | undefined) => {
-    const merged: ListTheme = {
-      ...(currentTheme ?? {}),
-      accent: nextAccent,
-    };
-    if (!nextAccent) delete merged.accent;
     const hasAny = Boolean(
       merged.preset || merged.image || merged.color || merged.emoji || merged.accent,
     );
@@ -345,79 +332,6 @@ export function ViewMenuSheet({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.themeBody}
             >
-              {listId ? (
-                <View style={styles.accentSection}>
-                  <Text
-                    style={[
-                      styles.sectionTitle,
-                      { color: palette.textSecondary, marginBottom: 8 },
-                    ]}
-                  >
-                    {t("theme.listAccent")}
-                  </Text>
-                  <View style={styles.accentGrid}>
-                    <Pressable
-                      style={[
-                        styles.accentTile,
-                        styles.accentTileNone,
-                        {
-                          backgroundColor: palette.bgGrouped,
-                          borderColor: !currentTheme?.accent
-                            ? palette.accent
-                            : palette.border,
-                          borderStyle: !currentTheme?.accent ? "solid" : "dashed",
-                          borderWidth: !currentTheme?.accent ? 2 : 1,
-                        },
-                      ]}
-                      onPress={() => applyListAccent(undefined)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: !currentTheme?.accent }}
-                    >
-                      <Text
-                        style={[
-                          styles.accentNoneText,
-                          {
-                            color: !currentTheme?.accent
-                              ? palette.accent
-                              : palette.textSecondary,
-                          },
-                        ]}
-                      >
-                        {t("theme.listAccentAuto")}
-                      </Text>
-                    </Pressable>
-                    {LIST_ACCENT_COLORS.map((opt) => {
-                      const selected =
-                        currentTheme?.accent?.toLowerCase() ===
-                        opt.hex.toLowerCase();
-                      return (
-                        <Pressable
-                          key={opt.id}
-                          style={[
-                            styles.accentTile,
-                            { backgroundColor: opt.hex },
-                            selected && {
-                              borderWidth: 2,
-                              borderColor: palette.accent,
-                            },
-                          ]}
-                          onPress={() =>
-                            applyListAccent(selected ? undefined : opt.hex)
-                          }
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: selected }}
-                          accessibilityLabel={t(opt.labelKey)}
-                        >
-                          {selected ? (
-                            <Check size={14} color="#ffffff" strokeWidth={3} />
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-
               <View style={styles.sectionHeader}>
                 <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
                   {t("theme.colorsTitle")}

@@ -786,6 +786,27 @@ export function MainPane({
     </>
   );
 
+  useEffect(() => {
+    const root = document.documentElement;
+    if (hasBanner) {
+      root.dataset.hasViewBg = "true";
+      if (theme?.color) {
+        root.style.setProperty("--view-bg", theme.color);
+      } else if (bgUrl) {
+        root.style.setProperty("--view-bg", `url("${bgUrl}") center/cover no-repeat`);
+      } else {
+        root.style.setProperty("--view-bg", themeFallback(theme));
+      }
+    } else {
+      delete root.dataset.hasViewBg;
+      root.style.removeProperty("--view-bg");
+    }
+    return () => {
+      delete root.dataset.hasViewBg;
+      root.style.removeProperty("--view-bg");
+    };
+  }, [hasBanner, theme, bgUrl]);
+
   const mainStyle = hasBanner
     ? theme?.color
       ? ({ "--theme-bg": theme.color } as CSSProperties)

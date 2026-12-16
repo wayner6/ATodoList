@@ -47,6 +47,7 @@ import {
   type Locale,
   type MessageKey,
   type Task,
+  type TaskPriority,
 } from "@macrohard-todo/core";
 import { Moon } from "lucide-react";
 import { api } from "../../adapter/api";
@@ -72,6 +73,8 @@ import {
   QuickAddIcon,
 } from "../ui/icons";
 import { GlassSelect } from "../ui/GlassSelect";
+import { DateTimePicker } from "../ui/DateTimePicker";
+import { StarRating } from "../ui/StarRating";
 import {
   WIDGET_EVENT_ACTION,
   WIDGET_EVENT_REQUEST_STATE,
@@ -122,6 +125,11 @@ function sendAction(action: WidgetActionPayload) {
 export function DesktopWidget() {
   const [payload, setPayload] = useState<WidgetStatePayload | null>(null);
   const [draft, setDraft] = useState("");
+  const [draftDueDate, setDraftDueDate] = useState<string | undefined>(undefined);
+  const [draftDueTime, setDraftDueTime] = useState<string | undefined>(undefined);
+  const [draftPriority, setDraftPriority] = useState<TaskPriority>(0);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [addExpanded, setAddExpanded] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [calCursorISO, setCalCursorISO] = useState<string>(() => todayISO());
   const [selectedCalDate, setSelectedCalDate] = useState<string>(() =>
@@ -385,17 +393,30 @@ export function DesktopWidget() {
     updatePrefs({ displayMode: mode === "calendar" ? "list" : "calendar" });
   };
 
+  const resetDraft = () => {
+    setDraft("");
+    setDraftDueDate(undefined);
+    setDraftDueTime(undefined);
+    setDraftPriority(0);
+    setDatePickerOpen(false);
+  };
+
   const handleSubmit = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
+    const priority = draftPriority > 0 ? draftPriority : undefined;
+    const dueTime = draftDueTime || undefined;
     if (mode === "calendar") {
       sendAction({
         type: "addTask",
         listId: DEFAULT_LIST_ID,
         title: trimmed,
-        dueDate: selectedCalDate,
+        dueDate: draftDueDate ?? selectedCalDate,
+        dueTime,
+        priority,
+        important: Boolean(priority),
       });
-      setDraft("");
+      resetDraft();
       return;
     }
     if (mode === "timeline") {
@@ -403,9 +424,12 @@ export function DesktopWidget() {
         type: "addTask",
         listId: DEFAULT_LIST_ID,
         title: trimmed,
-        dueDate: today,
+        dueDate: draftDueDate ?? today,
+        dueTime,
+        priority,
+        important: Boolean(priority),
       });
-      setDraft("");
+      resetDraft();
       return;
     }
     if (mode === "quickadd") {
@@ -413,8 +437,12 @@ export function DesktopWidget() {
         type: "addTask",
         listId: DEFAULT_LIST_ID,
         title: trimmed,
+        dueDate: draftDueDate,
+        dueTime,
+        priority,
+        important: Boolean(priority),
       });
-      setDraft("");
+      resetDraft();
       return;
     }
     const targetListId = view.type === "list" ? view.id : DEFAULT_LIST_ID;
@@ -422,9 +450,13 @@ export function DesktopWidget() {
       type: "addTask",
       listId: targetListId,
       title: trimmed,
-      important: view.type === "smart" && view.id === "important",
+      dueDate: draftDueDate,
+      dueTime,
+      priority,
+      important:
+        Boolean(priority) || (view.type === "smart" && view.id === "important"),
     });
-    setDraft("");
+    resetDraft();
   };
 
   const pinTitle =
@@ -1172,27 +1204,79 @@ export function DesktopWidget() {
       ) : null}
 
       {mode === "list" || mode === "calendar" || mode === "timeline" ? (
-        <div className="widget-add-bar">
-          <PlusIcon size={15} className="widget-add-icon" />
-          <input
-            className="widget-add-input"
-            value={draft}
-            placeholder={
-              mode === "calendar"
-                ? t("calendar.addForDay", undefined, locale)
-                : t("task.addPlaceholder", undefined, locale)
-            }
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handleSubmit();
-              } else if (e.key === "Escape") {
-                setDraft("");
-                e.currentTarget.blur();
-              }
-            }}
-          />
+        <div className="widget-add-wrap">
+          {datePickerOpen ? (
+            <div className="widget-date-popover">
+              <DateTimePicker
+                initialDate={draftDueDate ?? (mode === "calendar" ? selectedCalDate : today)}
+                initialTime={draftDueTime ?? ""}
+                withTime
+                onSave={(date, time) => {
+                  setDraftDueDate(date);
+                  setDraftDueTime(time || undefined);
+                  setDatePickerOpen(false);
+                }}
+                onCancel={() => setDatePickerOpen(false)}
+              />
+            </div>
+          ) : null}
+          <div className="widget-add-bar">
+            <div className="widget-add-row">
+              <PlusIcon size={15} className="widget-add-icon" />
+              <input
+                className="widget-add-input"
+                value={draft}
+                placeholder={
+                  mode === "calendar"
+                    ? t("calendar.addForDay", undefined, locale)
+                    : t("task.addPlaceholder", undefined, locale)
+                }
+                onFocus={() => setAddExpanded(true)}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleSubmit();
+                  } else if (e.key === "Escape") {
+                    resetDraft();
+                    setAddExpanded(false);
+                    e.currentTarget.blur();
+                  }
+                }}
+              />
+            </div>
+            {addExpanded || draft || draftDueDate || draftPriority > 0 ? (
+              <div className="widget-add-meta">
+                <button
+                  type="button"
+                  className={`widget-add-date-btn ${draftDueDate ? "active" : ""}`}
+                  onClick={() => setDatePickerOpen((v) => !v)}
+                  title={t("date.dueDate", undefined, locale)}
+                >
+                  <CalendarDaysIcon size={12} />
+                  <span>
+                    {draftDueDate
+                      ? `${dueDateLabel(draftDueDate, locale)}${draftDueTime ? ` ${draftDueTime}` : ""}`
+                      : t("date.dueDate", undefined, locale)}
+                  </span>
+                </button>
+                <StarRating
+                  value={draftPriority}
+                  onChange={setDraftPriority}
+                  size={13}
+                />
+                {draft.trim() ? (
+                  <button
+                    type="button"
+                    className="widget-add-submit"
+                    onClick={handleSubmit}
+                  >
+                    {t("common.add", undefined, locale)}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>

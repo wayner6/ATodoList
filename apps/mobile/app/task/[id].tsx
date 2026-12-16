@@ -621,54 +621,6 @@ export default function TaskDetailScreen() {
           </>
         ) : null}
 
-        {/* 仅待办模式显示「添加到我的一天 / 明天」，日程完全由起止日期驱动 */}
-        {!isEvent ? (
-          <>
-            <Pressable
-              style={[styles.attrRow, { borderBottomColor: palette.border }]}
-              onPress={() => setMyDay(task.id, manuallyInMyDay ? null : today)}
-            >
-              <Sun size={20} color={inMyDay ? palette.accent : palette.textSecondary} />
-              <Text
-                style={[
-                  styles.attrText,
-                  { color: inMyDay ? palette.accent : palette.textSecondary },
-                ]}
-              >
-                {inMyDay ? t("task.addedToMyDay") : t("task.addToMyDay")}
-              </Text>
-              {manuallyInMyDay ? (
-                <Pressable onPress={() => setMyDay(task.id, null)} hitSlop={10}>
-                  <X size={17} color={palette.textMuted} />
-                </Pressable>
-              ) : null}
-            </Pressable>
-
-            <Pressable
-              style={[styles.attrRow, { borderBottomColor: palette.border }]}
-              onPress={() => setMyDay(task.id, manuallyInTomorrow ? null : tomorrow)}
-            >
-              <Sunrise
-                size={20}
-                color={inTomorrow ? palette.accent : palette.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.attrText,
-                  { color: inTomorrow ? palette.accent : palette.textSecondary },
-                ]}
-              >
-                {inTomorrow ? t("task.addedToTomorrow") : t("task.addToTomorrow")}
-              </Text>
-              {manuallyInTomorrow ? (
-                <Pressable onPress={() => setMyDay(task.id, null)} hitSlop={10}>
-                  <X size={17} color={palette.textMuted} />
-                </Pressable>
-              ) : null}
-            </Pressable>
-          </>
-        ) : null}
-
         {/* 日程全天行：标准原生 Switch 开关（对齐 PC 端 Fluent 规范） */}
         {isEvent ? (
           <View

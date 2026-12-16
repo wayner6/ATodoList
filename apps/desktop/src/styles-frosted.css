@@ -2139,6 +2139,119 @@ body {
   padding: 12px 14px 10px;
 }
 
+/* Widget Quick-Add Due Date/Time & 5-Star Priority Bar */
+.widget-add-wrap {
+  position: relative;
+}
+
+.widget-add-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.widget-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.widget-add-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.widget-add-date-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: var(--hover);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.widget-add-date-btn:hover,
+.widget-add-date-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.widget-add-submit {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: opacity 0.14s ease;
+}
+
+.widget-add-submit:hover {
+  opacity: 0.9;
+}
+
+.widget-date-popover {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(100% + 6px);
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+}
+
+.widget-date-popover .date-picker {
+  position: static !important;
+  width: 100%;
+  max-width: 280px;
+  border-radius: 14px;
+  background: var(--glass-popover-bg);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--glass-popover-border);
+  box-shadow: var(--glass-popover-shadow);
+}
+
+/* Full-Window View Theme / Wallpaper Backdrop Behind All 3 Frosted Panes */
+:root[data-has-view-bg="true"] body {
+  background: var(--view-bg);
+  background-size: cover;
+  background-position: center;
+}
+
+:root[data-has-view-bg="true"] .sidebar,
+:root[data-has-view-bg="true"] .detail-pane {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+}
+
+:root[data-has-view-bg="true"][data-theme="dark"] .sidebar,
+:root[data-has-view-bg="true"][data-theme="dark"] .detail-pane {
+  background: rgba(18, 25, 40, 0.62);
+}
+
+:root[data-has-view-bg="true"] .main.on-image,
+:root[data-has-view-bg="true"] .main.on-color {
+  background: rgba(255, 255, 255, 0.12) !important;
+  background-image: none !important;
+}
+
+:root[data-has-view-bg="true"][data-theme="dark"] .main.on-image,
+:root[data-has-view-bg="true"][data-theme="dark"] .main.on-color {
+  background: rgba(15, 23, 42, 0.24) !important;
+  background-image: none !important;
+}
+
+
 
 
 

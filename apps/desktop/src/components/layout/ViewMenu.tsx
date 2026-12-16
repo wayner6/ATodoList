@@ -15,7 +15,6 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../../adapter/api";
 import {
   DEFAULT_LIST_ID,
-  LIST_ACCENT_COLORS,
   THEME_COLORS,
   displayListName,
   getSortOptions,
@@ -216,57 +215,7 @@ export function ViewMenu({
           </span>
         </button>
 
-        {isList ? (
-          <>
-            <div className="sep" />
-            <div className="menu-accent-section">
-              <div className="menu-section-title">{t("theme.listAccent")}</div>
-              <div
-                className="menu-accent-grid"
-                role="radiogroup"
-                aria-label={t("theme.listAccent")}
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!theme?.accent}
-                  title={t("theme.listAccentAutoTitle")}
-                  className={`menu-accent-tile none ${
-                    !theme?.accent ? "active" : ""
-                  }`}
-                  onClick={() => applyTheme({ ...theme, accent: undefined })}
-                >
-                  {t("theme.listAccentAuto")}
-                </button>
-                {LIST_ACCENT_COLORS.map((opt) => {
-                  const active =
-                    theme?.accent?.toLowerCase() === opt.hex.toLowerCase();
-                  const label = t(opt.labelKey);
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      aria-label={label}
-                      title={label}
-                      className={`menu-accent-tile ${active ? "active" : ""}`}
-                      style={{ backgroundColor: opt.hex }}
-                      onClick={() =>
-                        applyTheme({
-                          ...theme,
-                          accent: active ? undefined : opt.hex,
-                        })
-                      }
-                    />
-                  );
-                })}
-              </div>
-            </div>
-            <div className="sep" />
-          </>
-        ) : null}
-
+        <div className="sep" />
         <div className="menu-theme-section">
           <div className="menu-section-title">{t("theme.mode")}</div>
           <div className="theme-grid menu-theme-grid">

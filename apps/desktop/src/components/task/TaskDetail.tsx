@@ -637,65 +637,6 @@ export function TaskDetail() {
           ) : null}
         </div>
 
-        {!isEvent ? (
-          <div className="detail-block">
-            <button
-              className="detail-row"
-              onClick={() => {
-                if (!manuallyInMyDay) setMyDay(task.id, today);
-                else setMyDay(task.id, null);
-              }}
-            >
-              <span className={`row-icon ${inMyDay ? "accent" : ""}`}>
-                <SunIcon />
-              </span>
-              <span className={`row-value ${inMyDay ? "accent" : "muted"}`}>
-                {inMyDay ? t("task.addedToMyDay") : t("task.addToMyDay")}
-              </span>
-              {manuallyInMyDay ? (
-                <span
-                  className="clear-btn"
-                  role="button"
-                  aria-label={t("task.removeFromMyDayShort")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMyDay(task.id, null);
-                  }}
-                >
-                  <CloseIcon />
-                </span>
-              ) : null}
-            </button>
-            <button
-              className="detail-row"
-              onClick={() => {
-                if (!manuallyInTomorrow) setMyDay(task.id, tomorrow);
-                else setMyDay(task.id, null);
-              }}
-            >
-              <span className={`row-icon ${inTomorrow ? "accent" : ""}`}>
-                <SunriseIcon />
-              </span>
-              <span className={`row-value ${inTomorrow ? "accent" : "muted"}`}>
-                {inTomorrow ? t("task.addedToTomorrow") : t("task.addToTomorrow")}
-              </span>
-              {manuallyInTomorrow ? (
-                <span
-                  className="clear-btn"
-                  role="button"
-                  aria-label={t("task.removeFromTomorrow")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMyDay(task.id, null);
-                  }}
-                >
-                  <CloseIcon />
-                </span>
-              ) : null}
-            </button>
-          </div>
-        ) : null}
-
         <div className="detail-block">
           {isEvent ? (
             <>

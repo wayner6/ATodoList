@@ -609,8 +609,13 @@ export default function App() {
                   listId: action.listId,
                   title: action.title,
                   myDay: action.myDay,
-                  importance: action.important ? "high" : "normal",
+                  importance:
+                    action.important || (action.priority ?? 0) > 0
+                      ? "high"
+                      : "normal",
+                  priority: action.priority,
                   dueDate: action.dueDate,
+                  dueTime: action.dueTime,
                 });
                 break;
               case "updatePrefs": {
