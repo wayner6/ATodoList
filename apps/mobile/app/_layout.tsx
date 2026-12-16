@@ -70,7 +70,7 @@ export default function RootLayout() {
     const timer = setTimeout(() => {
       const st = useMobileStore.getState();
       if (!shouldAutoCheckUpdate(st.db.settings)) return;
-      void checkForMobileUpdate()
+      void checkForMobileUpdate(st.db.settings.updateMirrorUrl)
         .then((res) => {
           if (!alive) return;
           const latestState = useMobileStore.getState();
@@ -81,6 +81,7 @@ export default function RootLayout() {
           ) {
             showMobileUpdateAlert(res, {
               t,
+              mirrorUrl: latestState.db.settings.updateMirrorUrl,
               onSkip: (version) =>
                 useMobileStore
                   .getState()
@@ -114,7 +115,10 @@ export default function RootLayout() {
         startupNavDoneRef.current = true;
         const st = useMobileStore.getState();
         const startup = st.db.settings.startupView;
-        if (!startup || startup === "myday") return;
+        if (!startup || startup === "myday") {
+          router.push("/list/smart:myday");
+          return;
+        }
         if (startup === "planned" || startup === "calendar" || startup === "all") {
           router.push(`/list/smart:${startup}`);
           return;
@@ -125,11 +129,14 @@ export default function RootLayout() {
             const listId = key.slice(5);
             if (st.db.lists.some((l) => l.id === listId && !l.deletedAt)) {
               router.push(`/list/${key}`);
+              return;
             }
           } else if (key.startsWith("smart:")) {
             router.push(`/list/${key}`);
+            return;
           }
         }
+        router.push("/list/smart:myday");
       })
       .catch(() => {});
 

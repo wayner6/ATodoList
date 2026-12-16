@@ -31,6 +31,8 @@ pub struct DownloadUpdateRequest {
     pub file_name: String,
     pub checksums_url: Option<String>,
     pub launch_installer: bool,
+    #[serde(default)]
+    pub mirror_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -50,12 +52,37 @@ struct DownloadProgressPayload {
     stage: &'static str,
 }
 
-fn build_http_client(timeout_secs: u64) -> Result<reqwest::Client, String> {
-    let policy = reqwest::redirect::Policy::custom(|attempt| {
+fn extract_mirror_host(mirror_url: Option<&str>) -> Result<Option<String>, String> {
+    let raw = match mirror_url {
+        Some(s) if !s.trim().is_empty() => s.trim(),
+        _ => return Ok(None),
+    };
+    let parsed = reqwest::Url::parse(raw)
+        .map_err(|_| msg("无效的更新加速源地址", "Invalid update mirror URL").to_string())?;
+    if parsed.scheme() != "https" {
+        return Err(msg(
+            "更新加速源必须使用 HTTPS",
+            "Update mirror URL must use HTTPS",
+        )
+        .to_string());
+    }
+    let host = parsed
+        .host_str()
+        .map(|h| h.to_ascii_lowercase())
+        .filter(|h| !h.is_empty())
+        .ok_or_else(|| msg("无效的更新加速源域名", "Invalid update mirror host").to_string())?;
+    Ok(Some(host))
+}
+
+fn build_http_client(
+    timeout_secs: u64,
+    extra_host: Option<String>,
+) -> Result<reqwest::Client, String> {
+    let policy = reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= 5 {
             return attempt.error("too many redirects");
         }
-        if validate_github_url(attempt.url().as_str()).is_err() {
+        if validate_github_url_with_mirror(attempt.url().as_str(), extra_host.as_deref()).is_err() {
             return attempt.error("refusing redirect to untrusted host");
         }
         attempt.follow()
@@ -73,17 +100,19 @@ fn build_http_client(timeout_secs: u64) -> Result<reqwest::Client, String> {
         .map_err(|e| format!("{}: {e}", msg("初始化网络客户端失败", "HTTP client error")))
 }
 
-fn validate_github_url(raw: &str) -> Result<reqwest::Url, String> {
+fn validate_github_url_with_mirror(
+    raw: &str,
+    extra_host: Option<&str>,
+) -> Result<reqwest::Url, String> {
     let url = reqwest::Url::parse(raw)
         .map_err(|_| msg("无效的更新下载地址", "Invalid update download URL").to_string())?;
     if url.scheme() != "https" {
         return Err(msg("更新地址必须使用 HTTPS", "Update URL must use HTTPS").to_string());
     }
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
-    if !ALLOWED_DOWNLOAD_HOSTS
-        .iter()
-        .any(|allowed| *allowed == host)
-    {
+    let allowed = ALLOWED_DOWNLOAD_HOSTS.iter().any(|h| *h == host)
+        || extra_host.map(|h| h == host).unwrap_or(false);
+    if !allowed {
         return Err(msg(
             "拒绝从不受信任的域名下载更新",
             "Refusing to download update from an untrusted host",
@@ -91,6 +120,11 @@ fn validate_github_url(raw: &str) -> Result<reqwest::Url, String> {
         .to_string());
     }
     Ok(url)
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+fn validate_github_url(raw: &str) -> Result<reqwest::Url, String> {
+    validate_github_url_with_mirror(raw, None)
 }
 
 fn sanitize_asset_name(raw: &str) -> Result<String, String> {
@@ -231,10 +265,26 @@ pub fn get_runtime_platform() -> RuntimePlatformInfo {
 }
 
 #[tauri::command]
-pub async fn check_latest_release() -> Result<serde_json::Value, String> {
-    let client = build_http_client(15)?;
+pub async fn check_latest_release(mirror_url: Option<String>) -> Result<serde_json::Value, String> {
+    let mirror_host = extract_mirror_host(mirror_url.as_deref())?;
+    let target_url = match mirror_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(base) => {
+            let normalized = if base.ends_with('/') {
+                base.to_string()
+            } else {
+                format!("{base}/")
+            };
+            format!("{normalized}{LATEST_RELEASE_URL}")
+        }
+        None => LATEST_RELEASE_URL.to_string(),
+    };
+    let client = build_http_client(15, mirror_host)?;
     let resp = client
-        .get(LATEST_RELEASE_URL)
+        .get(&target_url)
         .header("Accept", "application/vnd.github+json")
         .send()
         .await
@@ -266,10 +316,14 @@ pub async fn download_update_asset(
     app: AppHandle,
     req: DownloadUpdateRequest,
 ) -> Result<DownloadUpdateResult, String> {
-    let url = validate_github_url(&req.download_url)?;
+    let mirror_host = extract_mirror_host(req.mirror_url.as_deref())?;
+    let url = validate_github_url_with_mirror(&req.download_url, mirror_host.as_deref())?;
     let safe_name = sanitize_asset_name(&req.file_name)?;
     let checksums_url = match req.checksums_url.as_deref() {
-        Some(raw) if !raw.trim().is_empty() => Some(validate_github_url(raw)?),
+        Some(raw) if !raw.trim().is_empty() => Some(validate_github_url_with_mirror(
+            raw,
+            mirror_host.as_deref(),
+        )?),
         _ => None,
     };
 
@@ -283,7 +337,7 @@ pub async fn download_update_asset(
     let dest_path = updates_dir.join(&safe_name);
     let tmp_path = updates_dir.join(format!("{safe_name}.part"));
 
-    let client = build_http_client(300)?;
+    let client = build_http_client(300, mirror_host)?;
     let mut resp = client.get(url).send().await.map_err(|e| {
         format!(
             "{}: {e}",

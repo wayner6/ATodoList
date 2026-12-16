@@ -2,6 +2,7 @@ import { Alert, Linking, Platform } from "react-native";
 import Constants from "expo-constants";
 import {
   GITHUB_LATEST_RELEASE_API,
+  applyUpdateMirror,
   extractReleaseNotes,
   isUpdateAvailable,
   parseGitHubRelease,
@@ -21,11 +22,15 @@ export interface MobileUpdateCheckResult {
   recommendedAsset: ReleaseAsset | null;
 }
 
-export async function checkForMobileUpdate(): Promise<MobileUpdateCheckResult> {
+export async function checkForMobileUpdate(
+  mirrorUrl?: string,
+): Promise<MobileUpdateCheckResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
   try {
-    const resp = await fetch(GITHUB_LATEST_RELEASE_API, {
+    const resp = await fetch(
+      applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
+      {
       signal: controller.signal,
       headers: {
         Accept: "application/vnd.github+json",
@@ -61,9 +66,10 @@ export function showMobileUpdateAlert(
   opts: {
     t: (key: MessageKey, params?: Record<string, string | number>) => string;
     onSkip: (version: string) => void;
+    mirrorUrl?: string;
   },
 ) {
-  const { t, onSkip } = opts;
+  const { t, onSkip, mirrorUrl } = opts;
   const rawNotes = extractReleaseNotes(info.release.body);
   const summary = rawNotes
     ? rawNotes.length > 420
@@ -77,9 +83,12 @@ export function showMobileUpdateAlert(
 
   const isAndroidApk =
     Platform.OS === "android" && Boolean(info.recommendedAsset?.downloadUrl);
-  const primaryUrl = isAndroidApk
+  const rawPrimaryUrl = isAndroidApk
     ? info.recommendedAsset!.downloadUrl
     : info.release.htmlUrl;
+  const primaryUrl = isAndroidApk
+    ? applyUpdateMirror(rawPrimaryUrl, mirrorUrl)
+    : rawPrimaryUrl;
   const primaryLabel = isAndroidApk
     ? t("updater.mobileDownloadApk")
     : t("updater.openRelease");

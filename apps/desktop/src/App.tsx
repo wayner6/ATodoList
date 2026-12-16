@@ -857,7 +857,7 @@ export default function App() {
     const timer = setTimeout(() => {
       const st = useStore.getState();
       if (!shouldAutoCheckUpdate(st.db.settings)) return;
-      void checkForDesktopUpdate()
+      void checkForDesktopUpdate(st.db.settings.updateMirrorUrl)
         .then((res) => {
           if (!alive) return;
           const latestState = useStore.getState();

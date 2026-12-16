@@ -5,6 +5,15 @@ export const GITHUB_REPO_NAME = "ATodoList";
 export const GITHUB_LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases/latest`;
 export const GITHUB_RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases`;
 export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_UPDATE_MIRROR_URL = "https://gh-proxy.com/";
+
+/** 将 GitHub 地址套上用户配置的 HTTPS 加速前缀（空值或非 https 则原样直连） */
+export function applyUpdateMirror(url: string, mirrorBase?: string): string {
+  const base = (mirrorBase ?? "").trim();
+  if (!base || !base.startsWith("https://")) return url;
+  const normalized = base.endsWith("/") ? base : `${base}/`;
+  return `${normalized}${url}`;
+}
 
 export interface ReleaseAsset {
   name: string;

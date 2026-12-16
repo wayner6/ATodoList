@@ -57,8 +57,10 @@ export function SuggestionPanel({
       <div className="suggest-scroll">
         {groups.length === 0 ? (
           <div className="empty-state">
-            <div className="big">{t("task.suggestionsEmptyTitle")}</div>
-            <div>{t("task.suggestionsEmptyDesc")}</div>
+            <div className="empty-inner">
+              <div className="big">{t("task.suggestionsEmptyTitle")}</div>
+              <div>{t("task.suggestionsEmptyDesc")}</div>
+            </div>
           </div>
         ) : (
           groups.map((group) => (

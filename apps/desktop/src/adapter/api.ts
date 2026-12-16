@@ -84,12 +84,16 @@ export const api = {
     invoke<{ os: "windows" | "macos" | "linux"; arch: "x64" | "arm64"; installKind: "installer" | "portable" | "dmg" | "appimage" | "deb" }>(
       "get_runtime_platform",
     ),
-  checkLatestRelease: () => invoke<unknown>("check_latest_release"),
+  checkLatestRelease: (mirrorUrl?: string) =>
+    invoke<unknown>("check_latest_release", {
+      mirrorUrl: mirrorUrl?.trim() || null,
+    }),
   downloadUpdateAsset: (req: {
     downloadUrl: string;
     fileName: string;
     checksumsUrl?: string;
     launchInstaller: boolean;
+    mirrorUrl?: string;
   }) =>
     invoke<{
       path: string;

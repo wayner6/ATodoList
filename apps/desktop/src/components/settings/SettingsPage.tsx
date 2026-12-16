@@ -5,6 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "../../adapter/api";
 import { useI18n } from "../../hooks/useI18n";
 import {
+  DEFAULT_UPDATE_MIRROR_URL,
   createLogger,
   formatLogError,
   getAgentBridgeReadiness,
@@ -427,7 +428,7 @@ export function SettingsPage() {
     setUpdateChecking(true);
     setUpdateStatus(null);
     try {
-      const res = await checkForDesktopUpdate();
+      const res = await checkForDesktopUpdate(settings.updateMirrorUrl);
       updateSettings({ lastUpdateCheckAt: Date.now() });
       if (res.hasUpdate) {
         setUpdateInfo(res);
@@ -1414,6 +1415,62 @@ export function SettingsPage() {
                   checked={settings.autoCheckUpdates}
                   onChange={(v) => updateSettings({ autoCheckUpdates: v })}
                 />
+
+                <div
+                  className="settings-row"
+                  style={{
+                    flexDirection: "column",
+                    alignItems: "stretch",
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <span className="settings-row-text">
+                      <span className="settings-row-title">
+                        {t("settings.updateMirror")}
+                      </span>
+                      <span className="settings-row-desc">
+                        {t("settings.updateMirrorDesc")}
+                      </span>
+                    </span>
+                    <div className="settings-pills" style={{ flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        className={`settings-pill ${!(settings.updateMirrorUrl ?? "").trim() ? "active" : ""}`}
+                        onClick={() => updateSettings({ updateMirrorUrl: "" })}
+                      >
+                        {t("settings.updateMirrorDirect")}
+                      </button>
+                      <button
+                        type="button"
+                        className={`settings-pill ${(settings.updateMirrorUrl ?? "").trim() === DEFAULT_UPDATE_MIRROR_URL ? "active" : ""}`}
+                        onClick={() =>
+                          updateSettings({
+                            updateMirrorUrl: DEFAULT_UPDATE_MIRROR_URL,
+                          })
+                        }
+                      >
+                        {t("settings.updateMirrorProxy")}
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    type="url"
+                    className="settings-input"
+                    value={settings.updateMirrorUrl ?? ""}
+                    placeholder={t("settings.updateMirrorPlaceholder")}
+                    onChange={(e) =>
+                      updateSettings({ updateMirrorUrl: e.target.value })
+                    }
+                  />
+                </div>
               </SettingGroup>
 
               <SettingGroup title={t("settings.group.links")}>

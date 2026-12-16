@@ -26,6 +26,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Settings,
   Star,
   Sun,
   Sunrise,
@@ -326,6 +327,15 @@ export default function ListsHomeScreen() {
           >
             <Search size={22} color={palette.accent} />
           </Pressable>
+
+          <Pressable
+            style={styles.searchBtn}
+            onPress={() => router.push("/settings")}
+            hitSlop={10}
+            accessibilityLabel={t("settings.openSettingsAria")}
+          >
+            <Settings size={21} color={palette.textSecondary} />
+          </Pressable>
         </View>
       </View>
 
@@ -359,33 +369,32 @@ export default function ListsHomeScreen() {
           <RefreshControl refreshing={sync.running} onRefresh={handleRefresh} />
         }
       >
-        {/* 智能列表 */}
-        {SMART_ITEMS.filter((item) =>
-          item.toggleable ? isSmartViewVisible(db, item.toggleable, counts) : true,
-        ).map((item) => {
-          const count = counts[item.id] ?? 0;
+        {/* 我的一天 */}
+        {(() => {
+          const myday = SMART_ITEMS[0];
+          const count = counts[myday.id] ?? 0;
           return (
             <Pressable
-              key={item.id}
+              key={myday.id}
               style={styles.navRow}
-              onPress={() => router.push(`/list/smart:${item.id}`)}
+              onPress={() => router.push(`/list/smart:${myday.id}`)}
             >
               <View style={styles.navLeft}>
-                <SmartIcon id={item.id} color={item.color} />
+                <SmartIcon id={myday.id} color={myday.color} />
                 <Text style={[styles.navLabel, { color: palette.text }]}>
-                  {t(item.labelKey)}
+                  {t(myday.labelKey)}
                 </Text>
               </View>
-              {item.id !== "completed" && item.id !== "calendar" && count > 0 ? (
+              {count > 0 ? (
                 <Text style={[styles.countText, { color: palette.textMuted }]}>
                   {count}
                 </Text>
               ) : null}
             </Pressable>
           );
-        })}
+        })()}
 
-        {/* 固定默认「任务」清单 */}
+        {/* 固定默认「任务」清单（与桌面端顺序保持一致：紧随「我的一天」） */}
         {defaultList ? (
           <Pressable
             style={styles.navRow}
@@ -413,6 +422,34 @@ export default function ListsHomeScreen() {
             ) : null}
           </Pressable>
         ) : null}
+
+        {/* 其余智能列表（明天 / 重要 / 计划内 / 日历 / 全部 / 已完成） */}
+        {SMART_ITEMS.slice(1)
+          .filter((item) =>
+            item.toggleable ? isSmartViewVisible(db, item.toggleable, counts) : true,
+          )
+          .map((item) => {
+            const count = counts[item.id] ?? 0;
+            return (
+              <Pressable
+                key={item.id}
+                style={styles.navRow}
+                onPress={() => router.push(`/list/smart:${item.id}`)}
+              >
+                <View style={styles.navLeft}>
+                  <SmartIcon id={item.id} color={item.color} />
+                  <Text style={[styles.navLabel, { color: palette.text }]}>
+                    {t(item.labelKey)}
+                  </Text>
+                </View>
+                {item.id !== "completed" && item.id !== "calendar" && count > 0 ? (
+                  <Text style={[styles.countText, { color: palette.textMuted }]}>
+                    {count}
+                  </Text>
+                ) : null}
+              </Pressable>
+            );
+          })}
 
         <View style={[styles.divider, { backgroundColor: palette.border }]} />
 

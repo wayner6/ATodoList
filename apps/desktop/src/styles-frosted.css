@@ -533,11 +533,112 @@ body {
 }
 
 .quick-add.editing {
-  padding: 11px 16px;
+  padding: 11px 16px 10px 16px;
   border-radius: 15px;
   background: var(--glass-card-active);
   border-color: rgba(10, 132, 255, 0.65);
   box-shadow: var(--glass-card-shadow-active);
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.quick-add-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.quick-add-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+}
+
+.quick-add-toolbar .spacer {
+  flex: 1;
+}
+
+.quick-add-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-card-border);
+  background: var(--glass-surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.quick-add-chip:hover {
+  background: var(--glass-card-hover);
+  color: var(--text);
+}
+
+.quick-add-chip.active {
+  background: var(--accent-soft);
+  border-color: rgba(10, 132, 255, 0.35);
+  color: var(--accent);
+}
+
+.quick-add-select,
+.quick-add-date-input {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+  padding: 0;
+  max-width: 150px;
+}
+
+.quick-add-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.quick-add-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  margin-left: 2px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.quick-add-clear:hover {
+  opacity: 1;
+}
+
+.quick-add-submit {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.quick-add-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* ---------------- Floating Glass Task Cards ---------------- */

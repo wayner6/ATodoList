@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import Constants from "expo-constants";
@@ -46,6 +47,7 @@ import {
   X,
 } from "lucide-react-native";
 import {
+  DEFAULT_UPDATE_MIRROR_URL,
   appBadgeModeLabel,
   createLogger,
   formatLogError,
@@ -326,7 +328,7 @@ export default function SettingsScreen() {
     setCheckingUpdate(true);
     setUpdateStatus(null);
     try {
-      const res = await checkForMobileUpdate();
+      const res = await checkForMobileUpdate(settings.updateMirrorUrl);
       updateSettings({ lastUpdateCheckAt: Date.now() });
       if (res.hasUpdate) {
         setUpdateStatus({
@@ -335,6 +337,7 @@ export default function SettingsScreen() {
         });
         showMobileUpdateAlert(res, {
           t,
+          mirrorUrl: settings.updateMirrorUrl,
           onSkip: (version) =>
             updateSettings({ skippedUpdateVersion: version }),
         });
@@ -1205,6 +1208,92 @@ export default function SettingsScreen() {
                 true: palette.accent,
               }}
               thumbColor="#ffffff"
+            />
+          </View>
+
+          <View
+            style={{
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: palette.border,
+              paddingTop: 10,
+              paddingBottom: 12,
+              gap: 8,
+            }}
+          >
+            <Text style={[styles.rowLabel, { color: palette.text }]}>
+              {t("settings.updateMirror")}
+            </Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Pressable
+                style={[
+                  styles.aboutChip,
+                  {
+                    backgroundColor: !(settings.updateMirrorUrl ?? "").trim()
+                      ? palette.accent
+                      : palette.bgGrouped,
+                  },
+                ]}
+                onPress={() => updateSettings({ updateMirrorUrl: "" })}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "600",
+                    color: !(settings.updateMirrorUrl ?? "").trim()
+                      ? "#ffffff"
+                      : palette.text,
+                  }}
+                >
+                  {t("settings.updateMirrorDirect")}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.aboutChip,
+                  {
+                    backgroundColor:
+                      (settings.updateMirrorUrl ?? "").trim() ===
+                      DEFAULT_UPDATE_MIRROR_URL
+                        ? palette.accent
+                        : palette.bgGrouped,
+                  },
+                ]}
+                onPress={() =>
+                  updateSettings({ updateMirrorUrl: DEFAULT_UPDATE_MIRROR_URL })
+                }
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "600",
+                    color:
+                      (settings.updateMirrorUrl ?? "").trim() ===
+                      DEFAULT_UPDATE_MIRROR_URL
+                        ? "#ffffff"
+                        : palette.text,
+                  }}
+                >
+                  {t("settings.updateMirrorProxy")}
+                </Text>
+              </Pressable>
+            </View>
+            <TextInput
+              style={{
+                borderWidth: 1,
+                borderColor: palette.border,
+                borderRadius: 10,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
+                fontSize: 13,
+                color: palette.text,
+                backgroundColor: palette.bgGrouped,
+              }}
+              value={settings.updateMirrorUrl ?? ""}
+              onChangeText={(v) => updateSettings({ updateMirrorUrl: v })}
+              placeholder={t("settings.updateMirrorPlaceholder")}
+              placeholderTextColor={palette.textMuted}
+              autoCapitalize="none"
+              autoCorrect={false}
             />
           </View>
 

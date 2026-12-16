@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   AUTO_UPDATE_CHECK_INTERVAL_MS,
+  DEFAULT_UPDATE_MIRROR_URL,
+  applyUpdateMirror,
   compareSemver,
   extractReleaseNotes,
   formatAssetSize,
@@ -231,5 +233,19 @@ describe("updater core", () => {
     expect(dbCustom.settings.autoCheckUpdates).toBe(false);
     expect(dbCustom.settings.lastUpdateCheckAt).toBe(now);
     expect(dbCustom.settings.skippedUpdateVersion).toBe("0.3.0");
+  });
+
+  it("applies HTTPS update mirror prefixes and ignores empty or non-HTTPS values", () => {
+    const raw =
+      "https://github.com/wayner6/ATodoList/releases/download/v0.4.5/MacroHard.Todo_0.4.5_x64-setup.exe";
+    expect(applyUpdateMirror(raw, undefined)).toBe(raw);
+    expect(applyUpdateMirror(raw, "")).toBe(raw);
+    expect(applyUpdateMirror(raw, "http://insecure.example/")).toBe(raw);
+    expect(applyUpdateMirror(raw, "https://gh-proxy.com")).toBe(
+      `https://gh-proxy.com/${raw}`,
+    );
+    expect(applyUpdateMirror(raw, DEFAULT_UPDATE_MIRROR_URL)).toBe(
+      `${DEFAULT_UPDATE_MIRROR_URL}${raw}`,
+    );
   });
 });

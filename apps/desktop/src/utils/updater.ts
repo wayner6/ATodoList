@@ -1,5 +1,6 @@
 import {
   GITHUB_LATEST_RELEASE_API,
+  applyUpdateMirror,
   isUpdateAvailable,
   parseGitHubRelease,
   selectReleaseAsset,
@@ -27,7 +28,9 @@ const FALLBACK_PLATFORM: RuntimePlatform = {
   installKind: "installer",
 };
 
-export async function checkForDesktopUpdate(): Promise<DesktopUpdateCheckResult> {
+export async function checkForDesktopUpdate(
+  mirrorUrl?: string,
+): Promise<DesktopUpdateCheckResult> {
   let platform: RuntimePlatform = FALLBACK_PLATFORM;
   try {
     platform = await api.getRuntimePlatform();
@@ -37,14 +40,17 @@ export async function checkForDesktopUpdate(): Promise<DesktopUpdateCheckResult>
 
   let raw: unknown;
   try {
-    raw = await api.checkLatestRelease();
+    raw = await api.checkLatestRelease(mirrorUrl);
   } catch (err) {
     // 仅在非 Tauri 浏览器预览下回退到 fetch；Tauri 环境下保留真实网络/接口错误
     const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
     if (inTauri) throw err;
-    const resp = await fetch(GITHUB_LATEST_RELEASE_API, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
+    const resp = await fetch(
+      applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
+      {
+        headers: { Accept: "application/vnd.github+json" },
+      },
+    );
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status}`);
     }

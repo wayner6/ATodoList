@@ -273,6 +273,8 @@ async function remoteBase(settings: Settings): Promise<string> {
 
 export function createTodoStore(adapter: PlatformAdapter) {
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingAutoSync = false;
   let initializing = false;
   let pendingPersistDb: DB | null = null;
   let persistDraining = false;
@@ -355,10 +357,40 @@ export function createTodoStore(adapter: PlatformAdapter) {
       }, 300);
     };
 
+    const scheduleAutoSync = (db: DB) => {
+      if (!get().ready) return;
+      const s = db.settings;
+      if (!s.webdavUrl || !s.webdavUser) return;
+      if (get().sync.running) {
+        pendingAutoSync = true;
+        return;
+      }
+      if (autoSyncTimer) {
+        clearTimeout(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+      autoSyncTimer = setTimeout(() => {
+        autoSyncTimer = null;
+        const latest = get();
+        if (!latest.ready || latest.sync.running) return;
+        if (!latest.db.settings.webdavUrl || !latest.db.settings.webdavUser) return;
+        void latest.syncNow();
+      }, 600);
+    };
+
     const commit = (fn: (db: DB) => DB, immediate = false) => {
-      const next = fn(get().db);
+      const prev = get().db;
+      const next = fn(prev);
       set({ db: next });
       schedule(next, immediate);
+      if (
+        next.tasks !== prev.tasks ||
+        next.lists !== prev.lists ||
+        next.groups !== prev.groups ||
+        next.shared !== prev.shared
+      ) {
+        scheduleAutoSync(next);
+      }
     };
 
     const touch = (deviceId: string) => ({
@@ -1524,6 +1556,11 @@ export function createTodoStore(adapter: PlatformAdapter) {
           });
           return;
         }
+        if (autoSyncTimer) {
+          clearTimeout(autoSyncTimer);
+          autoSyncTimer = null;
+        }
+        pendingAutoSync = false;
         set({ sync: { running: true, message: null, error: null } });
         try {
           const password = (await adapter.secretGet("webdav-password")) ?? "";
@@ -1638,7 +1675,12 @@ export function createTodoStore(adapter: PlatformAdapter) {
           set({
             sync: { running: false, message: outcome.message, error: null },
           });
+          if (pendingAutoSync) {
+            pendingAutoSync = false;
+            scheduleAutoSync(get().db);
+          }
         } catch (err) {
+          pendingAutoSync = false;
           log.error("WebDAV sync failed", { error: formatLogError(err) });
           set({
             sync: { running: false, message: null, error: String(err) },

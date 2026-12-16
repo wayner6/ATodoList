@@ -610,6 +610,8 @@ export interface Settings {
   lastUpdateCheckAt?: number;
   /** 用户选择跳过的版本号（如 `0.3.0`，仅本地保存） */
   skippedUpdateVersion?: string;
+  /** GitHub 更新加速镜像前缀（如 `https://gh-proxy.com/`，空字符串为直连 GitHub，仅本地保存） */
+  updateMirrorUrl?: string;
   /** 毛玻璃画布氛围色（仅本地保存） */
   glassBackdrop?: GlassBackdrop;
   /** 毛玻璃磨砂通透度（仅本地保存） */

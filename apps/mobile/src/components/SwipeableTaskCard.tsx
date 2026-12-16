@@ -5,6 +5,12 @@ import { RectButton } from "react-native-gesture-handler";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  type SharedValue,
+} from "react-native-reanimated";
 import {
   Bell,
   Calendar,
@@ -36,6 +42,28 @@ import {
 } from "@macrohard-todo/core";
 import { useI18n } from "../hooks/useI18n";
 import { usePalette } from "../theme/colors";
+
+function SwipeActionFade({
+  progress,
+  children,
+}: {
+  progress: SharedValue<number>;
+  children: ReactNode;
+}) {
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      progress.value,
+      [0, 0.06, 0.25],
+      [0, 0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
+  return (
+    <Animated.View style={[styles.actionFade, animatedStyle]}>
+      {children}
+    </Animated.View>
+  );
+}
 
 interface SwipeableTaskCardProps {
   task: Task;
@@ -169,37 +197,39 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
   }, [onDelete, task]);
 
   const renderLeftActions = useCallback(
-    () => (
-      <View style={styles.leftActions}>
-        {!isEvent ? (
+    (progress: SharedValue<number>) => (
+      <SwipeActionFade progress={progress}>
+        <View style={styles.leftActions}>
+          {!isEvent ? (
+            <RectButton
+              style={[
+                styles.actionBox,
+                { backgroundColor: palette.swipeMyDay },
+              ]}
+              onPress={handleSwipeMyDay}
+              accessibilityLabel={
+                manuallyInMyDay ? t("task.removeFromMyDayShort") : t("task.addToMyDay")
+              }
+            >
+              <Sun size={20} color="#ffffff" />
+              <Text style={styles.actionLabel}>
+                {manuallyInMyDay ? t("task.swipeRemove") : t("view.myday")}
+              </Text>
+            </RectButton>
+          ) : null}
           <RectButton
             style={[
               styles.actionBox,
-              { backgroundColor: palette.swipeMyDay },
+              { backgroundColor: palette.swipeMove },
             ]}
-            onPress={handleSwipeMyDay}
-            accessibilityLabel={
-              manuallyInMyDay ? t("task.removeFromMyDayShort") : t("task.addToMyDay")
-            }
+            onPress={handleSwipeMove}
+            accessibilityLabel={t("list.moveToList")}
           >
-            <Sun size={20} color="#ffffff" />
-            <Text style={styles.actionLabel}>
-              {manuallyInMyDay ? t("task.swipeRemove") : t("view.myday")}
-            </Text>
+            <FolderInput size={20} color="#ffffff" />
+            <Text style={styles.actionLabel}>{t("task.swipeMove")}</Text>
           </RectButton>
-        ) : null}
-        <RectButton
-          style={[
-            styles.actionBox,
-            { backgroundColor: palette.swipeMove },
-          ]}
-          onPress={handleSwipeMove}
-          accessibilityLabel={t("list.moveToList")}
-        >
-          <FolderInput size={20} color="#ffffff" />
-          <Text style={styles.actionLabel}>{t("task.swipeMove")}</Text>
-        </RectButton>
-      </View>
+        </View>
+      </SwipeActionFade>
     ),
     [
       isEvent,
@@ -213,19 +243,21 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
   );
 
   const renderRightActions = useCallback(
-    () => (
-      <RectButton
-        style={[
-          styles.actionBox,
-          styles.rightAction,
-          { backgroundColor: palette.swipeDelete },
-        ]}
-        onPress={handleSwipeDelete}
-        accessibilityLabel={t(isEvent ? "event.delete" : "task.delete")}
-      >
-        <Trash2 size={20} color="#ffffff" />
-        <Text style={styles.actionLabel}>{t("common.delete")}</Text>
-      </RectButton>
+    (progress: SharedValue<number>) => (
+      <SwipeActionFade progress={progress}>
+        <RectButton
+          style={[
+            styles.actionBox,
+            styles.rightAction,
+            { backgroundColor: palette.swipeDelete },
+          ]}
+          onPress={handleSwipeDelete}
+          accessibilityLabel={t(isEvent ? "event.delete" : "task.delete")}
+        >
+          <Trash2 size={20} color="#ffffff" />
+          <Text style={styles.actionLabel}>{t("common.delete")}</Text>
+        </RectButton>
+      </SwipeActionFade>
     ),
     [isEvent, palette.swipeDelete, handleSwipeDelete, t],
   );
@@ -573,6 +605,9 @@ const styles = StyleSheet.create({
   },
   metaListName: {
     maxWidth: 96,
+  },
+  actionFade: {
+    flexDirection: "row",
   },
   leftActions: {
     flexDirection: "row",
