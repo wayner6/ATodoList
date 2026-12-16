@@ -229,9 +229,11 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
       }
       quickInputRef.current?.blur();
       Keyboard.dismiss();
-      requestAnimationFrame(() => {
+      // Android 软键盘收起动画约 120-180ms，延迟弹出避免输入法遮挡时间选择器
+      const delayMs = Platform.OS === "android" ? 150 : 40;
+      setTimeout(() => {
         openFn();
-      });
+      }, delayMs);
     };
 
     const closeQuickPickerAndRefocus = (closeFn: () => void) => {

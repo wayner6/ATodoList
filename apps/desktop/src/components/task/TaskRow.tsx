@@ -4,7 +4,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import type { Task } from "@macrohard-todo/core";
+import type { Task, TaskPriority } from "@macrohard-todo/core";
 import {
   dateToISO,
   dueDateLabel,
@@ -16,9 +16,11 @@ import {
   primaryReminderAt,
   resolveTaskReminderTimestamps,
   stepProgress,
+  taskPriority,
   todayISO,
   tomorrowISO,
 } from "@macrohard-todo/core";
+import { StarRating } from "../ui/StarRating";
 import { useI18n } from "../../hooks/useI18n";
 import {
   AttachIcon,
@@ -44,6 +46,10 @@ export interface TaskRowProps {
   onSelect: () => void;
   onToggle: () => void;
   onToggleStar: () => void;
+  onSetPriority?: (priority: TaskPriority) => void;
+  batchMode?: boolean;
+  batchChecked?: boolean;
+  onToggleBatch?: () => void;
   onContextMenu?: (event: ReactMouseEvent<HTMLDivElement>) => void;
   setNodeRef?: (el: HTMLElement | null) => void;
   style?: CSSProperties;
@@ -60,6 +66,10 @@ export function TaskRow({
   onSelect,
   onToggle,
   onToggleStar,
+  onSetPriority,
+  batchMode,
+  batchChecked,
+  onToggleBatch,
   onContextMenu,
   setNodeRef,
   style,
@@ -230,22 +240,37 @@ export function TaskRow({
       ref={setNodeRef}
       style={style}
       {...(rowDragProps ?? {})}
-      className={`task-row ${selected ? "selected" : ""} ${
+      className={`task-row ${selected || batchChecked ? "selected" : ""} ${
         isDragging ? "dragging" : ""
       } ${rowDragProps ? "planner-draggable" : ""} ${
         overdueRecurring ? "overdue-recurring" : ""
       }`}
-      onClick={onSelect}
+      onClick={batchMode && onToggleBatch ? onToggleBatch : onSelect}
       onContextMenu={onContextMenu}
     >
-      <div
-        className="drag-handle"
-        title={t("task.dragReorder")}
-        {...(dragHandleProps ?? {})}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <span style={{ letterSpacing: -3, fontSize: 13 }}>⋮⋮</span>
-      </div>
+      {batchMode ? (
+        <button
+          type="button"
+          className={`checkbox batch-checkbox ${batchChecked ? "checked" : ""}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleBatch?.();
+          }}
+          aria-label={t("batch.select")}
+        >
+          <CheckIcon />
+        </button>
+      ) : null}
+      {!batchMode ? (
+        <div
+          className="drag-handle"
+          title={t("task.dragReorder")}
+          {...(dragHandleProps ?? {})}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span style={{ letterSpacing: -3, fontSize: 13 }}>⋮⋮</span>
+        </div>
+      ) : null}
       {isEvent ? (
         <span className="task-event-icon" aria-hidden>
           {isPastEvent ? (
@@ -283,21 +308,36 @@ export function TaskRow({
           </div>
         ) : null}
       </div>
-      <button
-        className={`icon-btn row-star ${task.importance === "high" ? "on" : ""}`}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleStar();
-        }}
-        aria-label={task.importance === "high" ? t("task.unmarkImportant") : t("task.markImportant")}
-      >
-        {task.importance === "high" ? (
-          <StarFilledIcon size={18} />
-        ) : (
-          <StarOutlineIcon size={18} strokeWidth={1.5} />
-        )}
-      </button>
+      {onSetPriority ? (
+        <div
+          className="row-star-rating"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <StarRating
+            value={taskPriority(task)}
+            onChange={onSetPriority}
+            size={13}
+            compact
+            ariaLabel={t("priority.label")}
+          />
+        </div>
+      ) : (
+        <button
+          className={`icon-btn row-star ${task.importance === "high" ? "on" : ""}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleStar();
+          }}
+          aria-label={task.importance === "high" ? t("task.unmarkImportant") : t("task.markImportant")}
+        >
+          {task.importance === "high" ? (
+            <StarFilledIcon size={18} />
+          ) : (
+            <StarOutlineIcon size={18} strokeWidth={1.5} />
+          )}
+        </button>
+      )}
     </div>
   );
 }

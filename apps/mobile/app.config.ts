@@ -3,9 +3,9 @@ import type { ExpoConfig } from "expo/config";
 const APP_GROUP = "group.com.macrohardtodo.app";
 
 const config: ExpoConfig = {
-  name: "ATodoList",
+  name: "DoLaToDo",
   slug: "macrohard-todo",
-  version: "0.5.1",
+  version: "0.6.0",
   orientation: "portrait",
   scheme: "macrohardtodo",
   userInterfaceStyle: "automatic",
@@ -24,6 +24,7 @@ const config: ExpoConfig = {
   android: {
     package: "com.macrohardtodo.app",
     versionCode: 3,
+    softwareKeyboardLayoutMode: "resize",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#ffffff",
@@ -51,8 +52,8 @@ const config: ExpoConfig = {
     [
       "expo-image-picker",
       {
-        photosPermission: "允许 ATodoList 访问相册以更换头像、自定义背景或添加任务附件",
-        cameraPermission: "允许 ATodoList 使用相机拍摄任务附件照片",
+        photosPermission: "允许 DoLaToDo 访问相册以更换头像、自定义背景或添加任务附件",
+        cameraPermission: "允许 DoLaToDo 使用相机拍摄任务附件照片",
       },
     ],
     "expo-document-picker",

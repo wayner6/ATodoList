@@ -21,6 +21,7 @@ import { useI18n } from "../../hooks/useI18n";
 import { useStore } from "../../store/useStore";
 import {
   t as coreT,
+  taskPriority,
   type Locale,
   type MessageKey,
   type RecurrenceRule,
@@ -29,6 +30,7 @@ import {
   type TaskReminder,
 } from "@macrohard-todo/core";
 import { DateTimePicker, TimeblockPicker } from "../ui/DateTimePicker";
+import { StarRating } from "../ui/StarRating";
 import { RepeatDialog } from "../dialogs/RepeatDialog";
 import { MarkdownNotes } from "./MarkdownNotes";
 import {
@@ -157,6 +159,7 @@ export function TaskDetail() {
   const deleteTask = useStore((s) => s.deleteTask);
   const confirmDelete = useStore((s) => s.confirmDelete);
   const addTask = useStore((s) => s.addTask);
+  const setTaskPriority = useStore((s) => s.setTaskPriority);
   const toggleImportance = useStore((s) => s.toggleImportance);
   const setMyDay = useStore((s) => s.setMyDay);
   const setTaskTimeblock = useStore((s) => s.setTaskTimeblock);
@@ -538,20 +541,14 @@ export function TaskDetail() {
                 }
               }}
             />
-            <button
-              className={`icon-btn detail-star ${
-                task.importance === "high" ? "on" : ""
-              }`}
-              onClick={() => toggleImportance(task.id)}
-              title={task.importance === "high" ? t("task.unmarkImportant") : t("task.markImportant")}
-              aria-label={task.importance === "high" ? t("task.unmarkImportant") : t("task.markImportant")}
-            >
-              {task.importance === "high" ? (
-                <StarFilledIcon />
-              ) : (
-                <StarOutlineIcon />
-              )}
-            </button>
+            <div style={{ marginLeft: 4 }}>
+              <StarRating
+                value={taskPriority(task)}
+                onChange={(stars) => setTaskPriority(task.id, stars)}
+                size={15}
+                ariaLabel={t("priority.label")}
+              />
+            </div>
           </div>
 
           {!isEvent ? (

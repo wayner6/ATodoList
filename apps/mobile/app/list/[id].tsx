@@ -108,6 +108,7 @@ const SMART_TITLE_KEYS: Record<SmartViewId, MessageKey> = {
   calendar: "view.calendar",
   all: "view.all",
   completed: "view.completed",
+  trash: "view.trash",
 };
 
 const SMART_DEFAULT_GRADIENTS: Record<
@@ -156,6 +157,12 @@ const SMART_DEFAULT_GRADIENTS: Record<
     darkAccent: "#df8fa8",
   },
   completed: {
+    colors: ["#8797a5", "#7a8a99", "#6c7c8a"],
+    light: false,
+    accent: "#566573",
+    darkAccent: "#94a3b8",
+  },
+  trash: {
     colors: ["#8797a5", "#7a8a99", "#6c7c8a"],
     light: false,
     accent: "#566573",
@@ -235,6 +242,9 @@ export default function TaskListScreen() {
   const updateTask = useMobileStore((s) => s.updateTask);
   const duplicateTask = useMobileStore((s) => s.duplicateTask);
   const deleteTask = useMobileStore((s) => s.deleteTask);
+  const restoreTask = useMobileStore((s) => s.restoreTask);
+  const purgeTask = useMobileStore((s) => s.purgeTask);
+  const emptyTrash = useMobileStore((s) => s.emptyTrash);
   const reorderTasks = useMobileStore((s) => s.reorderTasks);
   const reorderTaskIds = useMobileStore((s) => s.reorderTaskIds);
   const toggleSection = useMobileStore((s) => s.toggleSection);
@@ -390,7 +400,9 @@ export default function TaskListScreen() {
   const isMyDay = view.type === "smart" && view.id === "myday";
   const isTomorrow = view.type === "smart" && view.id === "tomorrow";
   const isCalendar = view.type === "smart" && view.id === "calendar";
-  const supportsKindSwitch = viewSupportsKindSwitch(view);
+  const isTrash = view.type === "smart" && view.id === "trash";
+  const supportsKindSwitch = false;
+  void viewSupportsKindSwitch;
   const isEventTab = supportsKindSwitch && kindTab === "event";
   const vKey = viewKey(view);
   const today = todayISO();
@@ -1113,14 +1125,36 @@ export default function TaskListScreen() {
                 <Lightbulb size={21} color={headerFg} />
               </Pressable>
             ) : null}
-            <Pressable
-              style={styles.headerIconBtn}
-              onPress={() => setMenuOpen(true)}
-              hitSlop={10}
-              accessibilityLabel={t("list.options")}
-            >
-              <MoreHorizontal size={22} color={headerFg} />
-            </Pressable>
+            {isTrash && tasks.length > 0 ? (
+              <Pressable
+                style={[styles.headerIconBtn, { paddingHorizontal: 10 }]}
+                onPress={() => {
+                  Alert.alert(t("trash.emptyAll"), t("trash.emptyConfirm"), [
+                    { text: t("common.cancel"), style: "cancel" },
+                    {
+                      text: t("trash.emptyAll"),
+                      style: "destructive",
+                      onPress: () => emptyTrash(),
+                    },
+                  ]);
+                }}
+                hitSlop={8}
+              >
+                <Text style={{ color: "#ef4444", fontSize: 13, fontWeight: "600" }}>
+                  {t("trash.emptyAll")}
+                </Text>
+              </Pressable>
+            ) : null}
+            {!isTrash ? (
+              <Pressable
+                style={styles.headerIconBtn}
+                onPress={() => setMenuOpen(true)}
+                hitSlop={10}
+                accessibilityLabel={t("list.options")}
+              >
+                <MoreHorizontal size={22} color={headerFg} />
+              </Pressable>
+            ) : null}
           </View>
         )}
       </View>
@@ -1369,9 +1403,82 @@ export default function TaskListScreen() {
         </>
       ) : null}
 
-      {/* 虚拟化任务列表 / 日历视图 */}
+      {/* 虚拟化任务列表 / 日历视图 / 回收站 */}
       <View style={styles.listWrap}>
-        {isCalendar ? (
+        {isTrash ? (
+          <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
+            {tasks.length === 0 ? (
+              <View style={{ alignItems: "center", paddingTop: 64, gap: 8 }}>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: palette.text }}>
+                  {t("trash.empty")}
+                </Text>
+                <Text style={{ fontSize: 13, color: palette.textSecondary, textAlign: "center" }}>
+                  {t("trash.emptyDesc")}
+                </Text>
+              </View>
+            ) : (
+              tasks.map((task) => (
+                <View
+                  key={task.id}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: 13,
+                    marginBottom: 8,
+                    borderRadius: 16,
+                    backgroundColor: palette.card,
+                    borderWidth: 1,
+                    borderColor: palette.glassCardBorder,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      numberOfLines={2}
+                      style={{ fontSize: 15, fontWeight: "500", color: palette.text }}
+                    >
+                      {task.title}
+                    </Text>
+                    {task.deletedAt ? (
+                      <Text style={{ fontSize: 12, color: palette.textMuted, marginTop: 3 }}>
+                        {new Date(task.deletedAt).toLocaleDateString(locale)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={{ flexDirection: "row", gap: 6 }}>
+                    <Pressable
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                        backgroundColor: palette.bgGrouped,
+                      }}
+                      onPress={() => restoreTask(task.id)}
+                    >
+                      <Text style={{ fontSize: 12.5, fontWeight: "600", color: palette.accent }}>
+                        {t("trash.restore")}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                        backgroundColor: palette.bgGrouped,
+                      }}
+                      onPress={() => purgeTask(task.id)}
+                    >
+                      <Text style={{ fontSize: 12.5, fontWeight: "600", color: palette.danger }}>
+                        {t("trash.purge")}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))
+            )}
+          </ScrollView>
+        ) : isCalendar ? (
           <CalendarPanel
             selectedDate={calendarDate}
             onSelectDate={setCalendarDate}
@@ -1480,20 +1587,22 @@ export default function TaskListScreen() {
       </View>
 
       {/* 固定底部快速添加条 / 展开输入面板（内部状态隔离，输入不重渲染列表） */}
-      <QuickAddBar
-        ref={quickBarRef}
-        view={view}
-        open={quickOpen}
-        accentColor={visual.accent}
-        headerFg={headerFg}
-        addBarBg={addBarBg}
-        defaultDueDate={isCalendar ? calendarDate : undefined}
-        defaultDueTime={isCalendar ? calendarAddTime : undefined}
-        defaultKind={isCalendar || isEventTab ? "event" : "todo"}
-        allowKindSwitch={isCalendar}
-        hideClosedBar={isCalendar}
-        onOpenChange={handleQuickOpenChange}
-      />
+      {!isTrash ? (
+        <QuickAddBar
+          ref={quickBarRef}
+          view={view}
+          open={quickOpen}
+          accentColor={visual.accent}
+          headerFg={headerFg}
+          addBarBg={addBarBg}
+          defaultDueDate={isCalendar ? calendarDate : undefined}
+          defaultDueTime={isCalendar ? calendarAddTime : undefined}
+          defaultKind="todo"
+          allowKindSwitch={false}
+          hideClosedBar={isCalendar}
+          onOpenChange={handleQuickOpenChange}
+        />
+      ) : null}
       </KeyboardAvoidingView>
 
       <MoveToListSheet task={moveTarget} onClose={() => setMoveTarget(null)} />

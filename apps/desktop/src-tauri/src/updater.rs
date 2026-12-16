@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
-const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/wayner6/ATodoList/releases/latest";
+const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/wayner6/DoLaToDo/releases/latest";
 
 const ALLOWED_DOWNLOAD_HOSTS: &[&str] = &[
     "github.com",
@@ -91,7 +91,7 @@ fn build_http_client(
         .timeout(Duration::from_secs(timeout_secs))
         .redirect(policy)
         .user_agent(format!(
-            "ATodoList/{} ({}; {})",
+            "DoLaToDo/{} ({}; {})",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH
@@ -531,20 +531,24 @@ pub async fn download_update_asset(
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let current_exe = std::env::current_exe().ok();
-        let installer_str = dest_path.to_string_lossy().replace('"', "\"\"");
-        let cmd_script = match current_exe {
-            Some(exe) => {
-                let exe_str = exe.to_string_lossy().replace('"', "\"\"");
-                format!(
-                    "timeout /t 2 /nobreak >nul & start \"\" /wait \"{installer_str}\" /S & start \"\" \"{exe_str}\""
-                )
-            }
-            None => {
-                format!("timeout /t 2 /nobreak >nul & start \"\" /wait \"{installer_str}\" /S")
-            }
-        };
+        let installer_str = dest_path.to_string_lossy();
+        let mut script = format!(
+            "@echo off\r\nping 127.0.0.1 -n 3 >nul\r\nstart \"\" /wait \"{installer_str}\" /S\r\n"
+        );
+        if let Some(exe) = current_exe {
+            let exe_str = exe.to_string_lossy();
+            script.push_str(&format!("start \"\" \"{exe_str}\"\r\n"));
+        }
+        script.push_str("del \"%~f0\"\r\n");
+        let batch_path = updates_dir.join("run-update.cmd");
+        fs::write(&batch_path, script).map_err(|e| {
+            format!(
+                "{}: {e}",
+                msg("写入更新脚本失败", "Failed to write update script")
+            )
+        })?;
         std::process::Command::new("cmd.exe")
-            .args(["/C", &cmd_script])
+            .args(["/C", &batch_path.to_string_lossy()])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| {
@@ -580,14 +584,14 @@ mod tests {
     #[test]
     fn validates_github_download_urls_only() {
         assert!(validate_github_url(
-            "https://github.com/wayner6/ATodoList/releases/download/v0.5.0/app.exe"
+            "https://github.com/wayner6/DoLaToDo/releases/download/v0.5.0/app.exe"
         )
         .is_ok());
         assert!(validate_github_url(
             "https://objects.githubusercontent.com/github-production-release-asset/123"
         )
         .is_ok());
-        assert!(validate_github_url("http://github.com/wayner6/ATodoList").is_err());
+        assert!(validate_github_url("http://github.com/wayner6/DoLaToDo").is_err());
         assert!(validate_github_url("https://evil.example.com/app.exe").is_err());
         assert!(validate_github_url("not-a-url").is_err());
     }

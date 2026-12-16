@@ -71,7 +71,7 @@ export async function fetchRemote(
   if (!isRecord(parsed) || !Array.isArray(parsed.lists) || !Array.isArray(parsed.tasks)) {
     throw new BridgeError(
       "REMOTE_INVALID",
-      `The document at ${displayUrl} is not a valid ATodoList data file (missing lists/tasks arrays).`,
+      `The document at ${displayUrl} is not a valid DoLaToDo data file (missing lists/tasks arrays).`,
       { url: displayUrl },
     );
   }

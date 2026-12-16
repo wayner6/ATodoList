@@ -45,7 +45,7 @@ class PayloadTooLargeError extends Error {
   }
 }
 
-export const HELP_TEXT = `todo-mcp — MCP server for ATodoList over WebDAV.
+export const HELP_TEXT = `todo-mcp — MCP server for DoLaToDo over WebDAV.
 
 Usage: todo-mcp [--http] [--help]
 
@@ -200,7 +200,7 @@ export function createTodoMcpServer(deps: McpDeps = {}): McpServer {
                 confirm: {
                   type: "boolean",
                   title: "Create",
-                  description: "Confirm creating this item in ATodoList.",
+                  description: "Confirm creating this item in DoLaToDo.",
                 },
               },
               required: ["confirm"],

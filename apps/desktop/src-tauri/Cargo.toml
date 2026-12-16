@@ -1,8 +1,8 @@
 [package]
 name = "macrohard-todo"
-version = "0.5.1"
-description = "ATodoList - a local-first task manager"
-authors = ["ATodoList"]
+version = "0.6.0"
+description = "DoLaToDo - a local-first task manager"
+authors = ["DoLaToDo"]
 license = "MIT"
 edition = "2021"
 

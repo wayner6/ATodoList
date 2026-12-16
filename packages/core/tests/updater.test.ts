@@ -238,7 +238,7 @@ describe("updater core", () => {
 
   it("applies HTTPS update mirror prefixes and ignores empty or non-HTTPS values", () => {
     const raw =
-      "https://github.com/wayner6/ATodoList/releases/download/v0.5.0/ATodoList_0.5.0_x64-setup.exe";
+      "https://github.com/wayner6/DoLaToDo/releases/download/v0.5.0/DoLaToDo_0.5.0_x64-setup.exe";
     expect(resolveUpdateMirrorUrl(undefined)).toBe(DEFAULT_UPDATE_MIRROR_URL);
     expect(resolveUpdateMirrorUrl("")).toBe(DEFAULT_UPDATE_MIRROR_URL);
     expect(resolveUpdateMirrorUrl("direct")).toBeUndefined();

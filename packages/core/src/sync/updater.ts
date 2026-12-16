@@ -1,7 +1,7 @@
 import type { Settings } from "../domain/model";
 
 export const GITHUB_REPO_OWNER = "wayner6";
-export const GITHUB_REPO_NAME = "ATodoList";
+export const GITHUB_REPO_NAME = "DoLaToDo";
 export const GITHUB_LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases/latest`;
 export const GITHUB_RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases`;
 export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;

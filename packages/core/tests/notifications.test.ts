@@ -85,11 +85,11 @@ describe("notifications: selectPendingReminders", () => {
     expect(enPlans[0].id).toBe(reminderNotificationId(tEarly.id));
     expect(isReminderNotificationId(enPlans[0].id)).toBe(true);
     expect(isReminderNotificationId("other:1")).toBe(false);
-    expect(enPlans[0].body).toBe("Tasks · Today");
+    expect(enPlans[0].body).toBe("Uncategorized · Today");
     expect(enPlans[1].body).toBe("Work");
 
     const zhPlans = selectPendingReminders(db, { now, locale: "zh-CN" });
-    expect(zhPlans[0].body).toBe("任务 · 今天");
+    expect(zhPlans[0].body).toBe("未分类 · 今天");
   });
 
   it("caps scheduled reminders to MAX_SCHEDULED_REMINDERS (60) earliest items", () => {

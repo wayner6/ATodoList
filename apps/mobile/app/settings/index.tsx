@@ -152,10 +152,8 @@ const STARTUP_VIEW_OPTIONS: readonly {
   value: StartupViewMode;
   labelKey: MessageKey;
 }[] = [
-  { value: "myday", labelKey: "settings.startupView.myday" },
-  { value: "planned", labelKey: "settings.startupView.planned" },
-  { value: "calendar", labelKey: "settings.startupView.calendar" },
   { value: "all", labelKey: "settings.startupView.all" },
+  { value: "calendar", labelKey: "settings.startupView.calendar" },
   { value: "last", labelKey: "settings.startupView.last" },
 ];
 
@@ -173,7 +171,7 @@ const SMART_LIST_ITEMS: {
 ];
 
 const APP_VERSION = Constants.expoConfig?.version ?? "0.1.0";
-const REPO_URL = "https://github.com/wayner6/ATodoList";
+const REPO_URL = "https://github.com/wayner6/DoLaToDo";
 const CHANGELOG_URL = `${REPO_URL}/blob/master/CHANGELOG.md`;
 const BUG_REPORT_URL = `${REPO_URL}/issues/new?template=bug_report.yml`;
 const FEATURE_REQUEST_URL = `${REPO_URL}/issues/new?template=feature_request.yml`;
@@ -314,8 +312,8 @@ export default function SettingsScreen() {
   const handleShareAppInfo = async () => {
     try {
       await Share.share({
-        title: "ATodoList",
-        message: `ATodoList v${APP_VERSION}\nDevice: ${db.deviceId}`,
+        title: "DoLaToDo",
+        message: `DoLaToDo v${APP_VERSION}\nDevice: ${db.deviceId}`,
       });
     } catch {
       // User dismissed share sheet
@@ -569,7 +567,7 @@ export default function SettingsScreen() {
                 {t(
                   (
                     STARTUP_VIEW_OPTIONS.find(
-                      (o) => o.value === (settings.startupView ?? "myday"),
+                      (o) => o.value === (settings.startupView ?? "all"),
                     ) ?? STARTUP_VIEW_OPTIONS[0]
                   ).labelKey,
                 )}
@@ -1143,7 +1141,7 @@ export default function SettingsScreen() {
             <Image source={APP_LOGO} style={styles.aboutLogo} resizeMode="cover" />
             <View style={{ flex: 1 }}>
               <Text style={[styles.aboutName, { color: palette.text }]}>
-                ATodoList
+                DoLaToDo
               </Text>
               <Text style={[styles.aboutSub, { color: palette.textSecondary }]}>
                 {t("settings.aboutVersion", { version: APP_VERSION })}
@@ -1324,7 +1322,7 @@ export default function SettingsScreen() {
         items={STARTUP_VIEW_OPTIONS.map((opt) => ({
           key: opt.value,
           label: t(opt.labelKey),
-          accent: (settings.startupView ?? "myday") === opt.value,
+          accent: (settings.startupView ?? "all") === opt.value,
           onPress: () => updateSettings({ startupView: opt.value }),
         }))}
         onClose={() => setStartupSheetOpen(false)}

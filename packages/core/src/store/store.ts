@@ -38,6 +38,7 @@ import {
   type Step,
   type Task,
   type TaskKind,
+  type TaskPriority,
   type TaskReminder,
   type TaskTimeblock,
 } from "../domain/model";
@@ -138,16 +139,24 @@ export interface StoreState {
     recurrence?: RecurrenceRule;
     myDay?: boolean | string;
     importance?: "normal" | "high";
+    priority?: TaskPriority;
   }) => string | null;
   updateTask: (id: string, patch: Partial<Task>) => void;
   toggleComplete: (id: string) => void;
   deleteTask: (id: string) => void;
   restoreTask: (id: string) => void;
+  purgeTask: (id: string) => void;
+  emptyTrash: () => void;
+  batchComplete: (ids: string[], completed: boolean) => void;
+  batchMoveToList: (ids: string[], listId: string) => void;
+  batchDelete: (ids: string[]) => void;
+  batchSetPriority: (ids: string[], priority: TaskPriority) => void;
   reorderTasks: (listId: string, ids: string[]) => void;
   reorderTaskIds: (ids: string[]) => void;
   moveTask: (id: string, listId: string) => void;
   duplicateTask: (id: string) => void;
   toggleImportance: (id: string) => void;
+  setTaskPriority: (id: string, priority: TaskPriority) => void;
   setMyDay: (id: string, date: string | null) => void;
   setTaskTimeblock: (id: string, timeblock: TaskTimeblock | null) => void;
 
@@ -830,6 +839,7 @@ export function createTodoStore(adapter: PlatformAdapter) {
         recurrence,
         myDay,
         importance,
+        priority,
       }) => {
         const trimmed = title.trim();
         if (!trimmed) return null;
@@ -868,6 +878,7 @@ export function createTodoStore(adapter: PlatformAdapter) {
           ...schedule,
           myDay: resolvedKind === "event" ? null : resolvedMyDay,
           importance: importance ?? "normal",
+          priority,
           order,
         });
         commit((d) => ({ ...d, tasks: [...d.tasks, task] }));
@@ -982,12 +993,112 @@ export function createTodoStore(adapter: PlatformAdapter) {
       },
 
       restoreTask: (id) => {
+        commit((db) => {
+          const validLists = new Set(
+            db.lists.filter((l) => !l.deletedAt).map((l) => l.id),
+          );
+          return {
+            ...db,
+            tasks: db.tasks.map((t) =>
+              t.id === id
+                ? {
+                    ...t,
+                    listId: validLists.has(t.listId) ? t.listId : DEFAULT_LIST_ID,
+                    deletedAt: undefined,
+                    purged: undefined,
+                    ...touch(db.deviceId),
+                  }
+                : t,
+            ),
+          };
+        });
+      },
+
+      purgeTask: (id) => {
+        const now = nowMs();
         updateTaskWith(id, (t, deviceId) => ({
           ...t,
-          deletedAt: undefined,
-          completed: false,
-          completedAt: undefined,
+          deletedAt: t.deletedAt ?? now,
+          purged: true,
           ...touch(deviceId),
+        }));
+      },
+
+      emptyTrash: () => {
+        commit((db) => ({
+          ...db,
+          tasks: db.tasks.map((t) =>
+            t.deletedAt && !t.purged
+              ? { ...t, purged: true, ...touch(db.deviceId) }
+              : t,
+          ),
+        }));
+      },
+
+      batchComplete: (ids, completed) => {
+        if (ids.length === 0) return;
+        const idSet = new Set(ids);
+        const now = nowMs();
+        commit((db) => ({
+          ...db,
+          tasks: db.tasks.map((t) =>
+            idSet.has(t.id) && !t.deletedAt
+              ? {
+                  ...t,
+                  completed,
+                  completedAt: completed ? now : undefined,
+                  ...touch(db.deviceId),
+                }
+              : t,
+          ),
+        }));
+      },
+
+      batchMoveToList: (ids, listId) => {
+        if (ids.length === 0) return;
+        const idSet = new Set(ids);
+        commit((db) => ({
+          ...db,
+          tasks: db.tasks.map((t) =>
+            idSet.has(t.id) && !t.deletedAt
+              ? { ...t, listId, ...touch(db.deviceId) }
+              : t,
+          ),
+        }));
+      },
+
+      batchDelete: (ids) => {
+        if (ids.length === 0) return;
+        const idSet = new Set(ids);
+        const now = nowMs();
+        commit((db) => ({
+          ...db,
+          tasks: db.tasks.map((t) =>
+            idSet.has(t.id) && !t.deletedAt
+              ? { ...t, deletedAt: now, purged: undefined, ...touch(db.deviceId) }
+              : t,
+          ),
+        }));
+        if (get().selectedTaskId && idSet.has(get().selectedTaskId!)) {
+          set({ selectedTaskId: null });
+        }
+      },
+
+      batchSetPriority: (ids, priority) => {
+        if (ids.length === 0) return;
+        const idSet = new Set(ids);
+        commit((db) => ({
+          ...db,
+          tasks: db.tasks.map((t) =>
+            idSet.has(t.id) && !t.deletedAt
+              ? {
+                  ...t,
+                  priority,
+                  importance: priority > 0 ? "high" : "normal",
+                  ...touch(db.deviceId),
+                }
+              : t,
+          ),
         }));
       },
 
@@ -1070,11 +1181,25 @@ export function createTodoStore(adapter: PlatformAdapter) {
         commit((d) => ({ ...d, tasks: [...d.tasks, copy] }));
       },
 
+      setTaskPriority: (id, priority) => {
+        const clamped = Math.max(
+          0,
+          Math.min(5, Math.round(priority)),
+        ) as TaskPriority;
+        updateTaskWith(id, (t, deviceId) => ({
+          ...t,
+          priority: clamped,
+          importance: clamped > 0 ? "high" : "normal",
+          ...touch(deviceId),
+        }));
+      },
+
       toggleImportance: (id) => {
         const beforeDb = get().db;
         const before = beforeDb.tasks.find((t) => t.id === id && !t.deletedAt);
         if (!before) return;
         const nextImportance = before.importance === "high" ? "normal" : "high";
+        const nextPriority: TaskPriority = nextImportance === "high" ? 3 : 0;
         commit((db) => {
           const target = db.tasks.find((t) => t.id === id && !t.deletedAt);
           if (!target) return db;
@@ -1095,6 +1220,7 @@ export function createTodoStore(adapter: PlatformAdapter) {
                 ? {
                     ...t,
                     importance: nextImportance,
+                    priority: nextPriority,
                     order: nextOrder,
                     ...touch(db.deviceId),
                   }

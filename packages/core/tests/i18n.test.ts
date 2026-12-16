@@ -177,8 +177,8 @@ describe("i18n: core domain formatters in en and zh-CN", () => {
   it("localizes built-in default list display name without mutating custom names", () => {
     const db = createDB("dev");
     const defaultList = db.lists[0];
-    expect(displayListName(defaultList, "en")).toBe("Tasks");
-    expect(displayListName(defaultList, "zh-CN")).toBe("任务");
+    expect(displayListName(defaultList, "en")).toBe("Uncategorized");
+    expect(displayListName(defaultList, "zh-CN")).toBe("未分类");
 
     expect(displayListName({ ...defaultList, name: "Inbox" }, "en")).toBe("Inbox");
     expect(displayListName({ ...defaultList, name: "Inbox" }, "zh-CN")).toBe("Inbox");
@@ -201,13 +201,13 @@ describe("i18n: core domain formatters in en and zh-CN", () => {
 
     setActiveLocale("en");
     expect(headerInfo(db, { type: "smart", id: "myday" }).title).toBe("My Day");
-    expect(headerInfo(db, { type: "list", id: DEFAULT_LIST_ID }).title).toBe("Tasks");
+    expect(headerInfo(db, { type: "list", id: DEFAULT_LIST_ID }).title).toBe("Uncategorized");
     const enSections = sectionsForView(
       db,
       { type: "smart", id: "all" },
       tasksForView(db, { type: "smart", id: "all" }),
     );
-    expect(enSections[0].title).toBe("Tasks");
+    expect(enSections[0].title).toBe("Uncategorized");
 
     expect(getSortOptions("en").map((o) => o.label)).toContain("Alphabetically");
     expect(getWeekStartOptions("en")[0].label).toBe("System default");
@@ -220,11 +220,11 @@ describe("i18n: core domain formatters in en and zh-CN", () => {
     expect(themePresetName(THEME_PRESETS[0], "zh-CN")).toBe("破晓");
 
     const enSnap = buildMyDayWidgetSnapshot(db, { today, now: 1, locale: "en" });
-    expect(enSnap.items[0].listName).toBe("Tasks");
+    expect(enSnap.items[0].listName).toBe("Uncategorized");
     expect(enSnap.items[0].dueLabel).toBe("Today");
 
     const zhSnap = buildMyDayWidgetSnapshot(db, { today, now: 1, locale: "zh-CN" });
-    expect(zhSnap.items[0].listName).toBe("任务");
+    expect(zhSnap.items[0].listName).toBe("未分类");
     expect(zhSnap.items[0].dueLabel).toBe("今天");
   });
 

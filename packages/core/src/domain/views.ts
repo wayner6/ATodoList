@@ -6,6 +6,8 @@ import {
   activeTasks,
   displayListName,
   taskById,
+  taskPriority,
+  trashedTasks,
   type DB,
   type Settings,
   type SmartViewId,
@@ -80,9 +82,7 @@ export function sortTasks(tasks: Task[], sort: SortKey): Task[] {
 function compareBySort(a: Task, b: Task, sort: SortKey): number {
   switch (sort) {
     case "importance": {
-      const rankA = a.importance === "high" ? 0 : 1;
-      const rankB = b.importance === "high" ? 0 : 1;
-      return rankA - rankB;
+      return taskPriority(b) - taskPriority(a);
     }
     case "due": {
       const byDate = compareDueDate(a, b);
@@ -214,8 +214,11 @@ export function tasksForView(db: DB, view: View): Task[] {
     }
     case "important":
       return all
-        .filter((t) => !isEventTask(t) && !t.completed && t.importance === "high")
-        .sort((a, b) => a.order - b.order);
+        .filter((t) => !isEventTask(t) && !t.completed && taskPriority(t) > 0)
+        .sort(
+          (a, b) =>
+            taskPriority(b) - taskPriority(a) || a.order - b.order,
+        );
     case "planned":
       return all
         .filter(
@@ -238,6 +241,8 @@ export function tasksForView(db: DB, view: View): Task[] {
       return all
         .filter((t) => !isEventTask(t) && t.completed)
         .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
+    case "trash":
+      return trashedTasks(db);
     case "all":
     default:
       return all
@@ -542,12 +547,13 @@ export function completedTasksForView(db: DB, view: View): Task[] {
     }
     case "important":
       return all
-        .filter((t) => !isEventTask(t) && t.completed && t.importance === "high")
+        .filter((t) => !isEventTask(t) && t.completed && taskPriority(t) > 0)
         .sort(byCompletedAtDesc);
     case "planned":
     case "calendar":
     case "all":
     case "completed":
+    case "trash":
     default:
       return [];
   }
@@ -644,7 +650,7 @@ export function smartCounts(db: DB): Record<SmartViewId, number> {
     ).length,
     important: all.filter(
       (t) =>
-        t.importance === "high" &&
+        taskPriority(t) > 0 &&
         (isEventTask(t) ? isUpcomingEvent(t, today) : !t.completed),
     ).length,
     planned: all.filter(
@@ -661,6 +667,7 @@ export function smartCounts(db: DB): Record<SmartViewId, number> {
     completed: all.filter(
       (t) => isPastEvent(t, today) || (!isEventTask(t) && t.completed),
     ).length,
+    trash: trashedTasks(db).length,
   };
 }
 
@@ -806,6 +813,11 @@ export function headerInfo(
       return { title: t("view.calendar", undefined, locale) };
     case "completed":
       return { title: t("view.completed", undefined, locale) };
+    case "trash":
+      return {
+        title: t("view.trash", undefined, locale),
+        subtitle: t("trash.subtitle", undefined, locale),
+      };
     case "all":
     default:
       return { title: t("view.all", undefined, locale) };

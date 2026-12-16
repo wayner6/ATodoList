@@ -2,7 +2,7 @@ import type { Settings } from "../domain/model";
 import { resolveDataUrl } from "./syncClient";
 
 export const AGENT_BRIDGE_DOCS_URL =
-  "https://github.com/wayner6/ATodoList/blob/master/docs/ai-agent-bridge.md";
+  "https://github.com/wayner6/DoLaToDo/blob/master/docs/ai-agent-bridge.md";
 
 export const AGENT_URL_PLACEHOLDER = "https://dav.jianguoyun.com/dav/Todo";
 export const AGENT_USER_PLACEHOLDER = "you@example.com";

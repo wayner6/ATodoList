@@ -7,7 +7,7 @@
       "nav.ai": "AI & MCP",
       "nav.download": "Download",
       "nav.github": "GitHub",
-      "hero.title": "ATodoList",
+      "hero.title": "DoLaToDo",
       "hero.subtitle":
         "Open-source, clean, and local-first — the natural next home for Microsoft To Do users.",
       "hero.downloadCta": "Download Free",
@@ -125,7 +125,7 @@
       "nav.ai": "AI 接入",
       "nav.download": "下载应用",
       "nav.github": "GitHub",
-      "hero.title": "ATodoList",
+      "hero.title": "DoLaToDo",
       "hero.subtitle":
         "开源、简洁、安全的本地待办，Microsoft To Do 用户的下一站。",
       "hero.downloadCta": "立即下载",
@@ -311,8 +311,8 @@ todo add "Call Mom" --remind-in 30m`,
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.title =
       lang === "zh"
-        ? "ATodoList — 本地优先的跨平台待办"
-        : "ATodoList — Local-First To-Do App";
+        ? "DoLaToDo — 本地优先的跨平台待办"
+        : "DoLaToDo — Local-First To-Do App";
 
     const dict = I18N[lang];
     document.querySelectorAll("[data-i18n]").forEach((el) => {
@@ -456,7 +456,7 @@ todo add "Call Mom" --remind-in 30m`,
   }
 
   // Hydrate latest GitHub Release links dynamically
-  fetch("https://api.github.com/repos/wayner6/ATodoList/releases/latest")
+  fetch("https://api.github.com/repos/wayner6/DoLaToDo/releases/latest")
     .then((r) => (r.ok ? r.json() : null))
     .then((rel) => {
       if (!rel || !Array.isArray(rel.assets)) return;

@@ -36,6 +36,7 @@ import {
   isTaskOverdueOnDate,
   primaryReminderAt,
   resolveTaskReminderTimestamps,
+  taskPriority,
   todayISO,
   tomorrowISO,
   type Task,
@@ -438,10 +439,10 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
         overshootLeft={false}
         overshootRight={false}
         friction={2}
-        dragOffsetFromLeft={28}
-        dragOffsetFromRight={-28}
-        leftThreshold={52}
-        rightThreshold={52}
+        dragOffsetFromLeft={42}
+        dragOffsetFromRight={-42}
+        leftThreshold={56}
+        rightThreshold={56}
         renderLeftActions={renderLeftActions}
         renderRightActions={renderRightActions}
       >
@@ -522,16 +523,28 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
           <Pressable
             onPress={handleToggleStar}
             hitSlop={10}
+            style={{ flexDirection: "row", alignItems: "center", gap: 3 }}
             accessibilityLabel={
-              task.importance === "high"
+              taskPriority(task) > 0
                 ? t("task.unmarkImportant")
                 : t("task.markImportant")
             }
           >
+            {taskPriority(task) > 0 ? (
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: "700",
+                  color: "#f59e0b",
+                }}
+              >
+                {taskPriority(task)}
+              </Text>
+            ) : null}
             <Star
-              size={20}
-              color={task.importance === "high" ? accentColor : palette.textMuted}
-              fill={task.importance === "high" ? accentColor : "transparent"}
+              size={19}
+              color={taskPriority(task) > 0 ? "#f59e0b" : palette.textMuted}
+              fill={taskPriority(task) > 0 ? "#f59e0b" : "transparent"}
             />
           </Pressable>
         </Pressable>

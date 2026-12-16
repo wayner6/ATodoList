@@ -189,7 +189,7 @@ fn write_line_to_dir(logs_dir: &Path, level: &str, scope: &str, message: &str, m
     let ts = chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f");
     let line = format!("[{ts}] [{norm_level}] [{scope_label}] {clean_msg}");
 
-    eprintln!("[ATodoList] {line}");
+    eprintln!("[DoLaToDo] {line}");
 
     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&path) {
         let _ = writeln!(file, "{line}");

@@ -213,6 +213,7 @@ describe("isSmartViewVisible", () => {
       calendar: 2,
       all: 2,
       completed: 0,
+      trash: 0,
     };
 
     expect(isSmartViewVisible(db, "tomorrow", counts)).toBe(false);
@@ -308,11 +309,11 @@ describe("showDueTodayInMyDay", () => {
 describe("profileDisplay", () => {
   it("昵称与副标题按 自定义 -> WebDAV 账号 -> 默认/空 逐级回退", () => {
     expect(profileDisplay({})).toEqual({
-      name: "ATodoList",
+      name: "DoLaToDo",
       subtitle: undefined,
     });
     expect(profileDisplay({ webdavUser: "alice@example.com" })).toEqual({
-      name: "ATodoList",
+      name: "DoLaToDo",
       subtitle: "alice@example.com",
     });
     expect(
@@ -332,7 +333,7 @@ describe("profileDisplay", () => {
         webdavUser: "alice@example.com",
       }),
     ).toEqual({
-      name: "ATodoList",
+      name: "DoLaToDo",
       subtitle: "alice@example.com",
     });
   });

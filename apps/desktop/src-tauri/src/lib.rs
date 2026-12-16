@@ -139,7 +139,7 @@ fn tray_labels(
         )
     } else {
         (
-            "Open ATodoList",
+            "Open DoLaToDo",
             "Quick Add",
             "Desktop Widget",
             "Widget click-through",
@@ -454,7 +454,7 @@ async fn open_widget_window(
         "widget",
         WebviewUrl::App("index.html?window=widget".into()),
     )
-    .title("ATodoList Widget")
+    .title("DoLaToDo Widget")
     .inner_size(w, h)
     .min_inner_size(240.0, 120.0)
     .decorations(false)
@@ -904,9 +904,9 @@ fn set_app_badge(app: tauri::AppHandle, count: u32) {
     }
     if let Some(tray) = app.tray_by_id("main-tray") {
         let tip = if count > 0 {
-            format!("ATodoList ({count})")
+            format!("DoLaToDo ({count})")
         } else {
-            "ATodoList".to_string()
+            "DoLaToDo".to_string()
         };
         let _ = tray.set_tooltip(Some(tip));
     }
@@ -994,7 +994,7 @@ fn setup_tray(app: &tauri::App, init_zh: bool) -> Result<(), Box<dyn std::error:
     })?;
     let tray = TrayIconBuilder::with_id("main-tray")
         .icon(icon)
-        .tooltip("ATodoList")
+        .tooltip("DoLaToDo")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -1282,6 +1282,8 @@ pub fn run() {
             storage::data_dir_path,
             storage::export_data,
             storage::import_data,
+            storage::list_backups,
+            storage::read_backup,
             storage::attachment_add,
             storage::attachment_save,
             storage::attachment_read,

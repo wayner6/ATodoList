@@ -10,6 +10,7 @@ import {
   formatLogError,
   getAgentBridgeReadiness,
   getWeekStartOptions,
+  normalizeDb,
   normalizeDesktopWidgetSettings,
   DESKTOP_WIDGET_SIZE_PRESETS,
   profileDisplay,
@@ -92,7 +93,6 @@ const SETTINGS_NAV: readonly {
   Icon: typeof SlidersIcon;
 }[] = [
   { id: "general", labelKey: "settings.section.general", Icon: SlidersIcon },
-  { id: "views", labelKey: "settings.section.views", Icon: SunIcon },
   { id: "widget", labelKey: "widget.title", Icon: PinIcon },
   {
     id: "notifications",
@@ -220,10 +220,8 @@ const STARTUP_VIEW_OPTIONS: readonly {
   value: StartupViewMode;
   labelKey: MessageKey;
 }[] = [
-  { value: "myday", labelKey: "settings.startupView.myday" },
-  { value: "planned", labelKey: "settings.startupView.planned" },
-  { value: "calendar", labelKey: "settings.startupView.calendar" },
   { value: "all", labelKey: "settings.startupView.all" },
+  { value: "calendar", labelKey: "settings.startupView.calendar" },
   { value: "last", labelKey: "settings.startupView.last" },
 ];
 
@@ -248,7 +246,7 @@ const APP_BADGE_OPTIONS: readonly {
 const PURGE_DAY_PRESETS = [0, 7, 14, 30, 90, 180, 365] as const;
 const APP_VERSION =
   typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.1.0";
-const REPO_URL = "https://github.com/wayner6/ATodoList";
+const REPO_URL = "https://github.com/wayner6/DoLaToDo";
 const CHANGELOG_URL = `${REPO_URL}/blob/master/CHANGELOG.md`;
 const BUG_REPORT_URL = `${REPO_URL}/issues/new?template=bug_report.yml`;
 const FEATURE_REQUEST_URL = `${REPO_URL}/issues/new?template=feature_request.yml`;
@@ -264,6 +262,8 @@ export function SettingsPage() {
   const updateProfile = useStore((s) => s.updateProfile);
   const exportJson = useStore((s) => s.exportJson);
   const importJson = useStore((s) => s.importJson);
+  const replaceDb = useStore((s) => s.replaceDb);
+  const confirmDelete = useStore((s) => s.confirmDelete);
   const exportCsv = useStore((s) => s.exportCsv);
   const importCsv = useStore((s) => s.importCsv);
   const syncNow = useStore((s) => s.syncNow);
@@ -271,6 +271,9 @@ export function SettingsPage() {
   const { avatarUrl, hasCustomAvatar, pickAvatar, clearAvatar } = useAvatar();
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  const [localBackups, setLocalBackups] = useState<
+    { name: string; size: number; modifiedAt: number }[]
+  >([]);
   const [dataDirStatus, setDataDirStatus] = useState<DataDirStatus>({
     state: "loading",
   });
@@ -468,7 +471,7 @@ export function SettingsPage() {
   const copyAppInfo = async () => {
     try {
       await navigator.clipboard.writeText(
-        `ATodoList v${APP_VERSION}\nDevice: ${db.deviceId}`,
+        `DoLaToDo v${APP_VERSION}\nDevice: ${db.deviceId}`,
       );
       setCopiedAbout(true);
       setTimeout(() => setCopiedAbout(false), 1800);
@@ -480,7 +483,7 @@ export function SettingsPage() {
   const doExportJson = async () => {
     try {
       const path = await save({
-        defaultPath: "macrohard-todo-backup.json",
+        defaultPath: "DoLaToDo-backup.json",
         filters: [{ name: "JSON", extensions: ["json"] }],
       });
       if (!path) return;
@@ -495,6 +498,56 @@ export function SettingsPage() {
     } finally {
       setBusy(null);
     }
+  };
+
+  useEffect(() => {
+    if (activeTab !== "syncData") return;
+    let alive = true;
+    void api
+      .listBackups()
+      .then((list) => {
+        if (alive) setLocalBackups(list);
+      })
+      .catch(() => {
+        if (alive) setLocalBackups([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeTab]);
+
+  const doRestoreBackup = (name: string) => {
+    confirmDelete({
+      title: t("backup.restore"),
+      message: t("backup.restoreConfirm", { name }),
+      confirmLabel: t("backup.restore"),
+      danger: false,
+      onConfirm: () => {
+        setBusy("restore-backup");
+        void api
+          .readBackup(name)
+          .then((raw) => {
+            const parsed = JSON.parse(raw) as Record<string, unknown>;
+            if (
+              !parsed ||
+              typeof parsed !== "object" ||
+              !Array.isArray(parsed.lists) ||
+              !Array.isArray(parsed.tasks)
+            ) {
+              throw new Error(t("sync.errInvalidBackup"));
+            }
+            replaceDb(normalizeDb(parsed));
+            setMessage({ kind: "ok", text: t("backup.restored") });
+          })
+          .catch((err) => {
+            setMessage({
+              kind: "err",
+              text: t("settings.importFailed", { err: String(err) }),
+            });
+          })
+          .finally(() => setBusy(null));
+      },
+    });
   };
 
   const doImportJson = async () => {
@@ -908,7 +961,12 @@ export function SettingsPage() {
                 >
                   <GlassSelect
                     id="startup-view-select"
-                    value={settings.startupView ?? "myday"}
+                    value={
+                      settings.startupView === "calendar" ||
+                      settings.startupView === "last"
+                        ? settings.startupView
+                        : "all"
+                    }
                     ariaLabel={t("settings.startupView")}
                     options={STARTUP_VIEW_OPTIONS.map((opt) => ({
                       value: opt.value,
@@ -1239,9 +1297,9 @@ export function SettingsPage() {
                 </button>
               </SettingGroup>
 
-              <SettingGroup title={t("settings.group.backup")}>
+              <SettingGroup title={t("backup.centerTitle")}>
                 <SettingRow
-                  label={t("settings.exportData")}
+                  label={t("backup.exportLocal")}
                   icon={<DownloadIcon size={16} strokeWidth={1.5} />}
                 >
                   <button
@@ -1263,7 +1321,7 @@ export function SettingsPage() {
                 </SettingRow>
 
                 <SettingRow
-                  label={t("settings.importData")}
+                  label={t("backup.importLocal")}
                   icon={<UploadIcon size={16} strokeWidth={1.5} />}
                 >
                   <button
@@ -1283,6 +1341,34 @@ export function SettingsPage() {
                     CSV
                   </button>
                 </SettingRow>
+
+                <div className="backup-auto-section">
+                  <div className="backup-auto-head">{t("backup.autoTitle")}</div>
+                  {localBackups.length === 0 ? (
+                    <div className="backup-auto-empty">{t("backup.autoEmpty")}</div>
+                  ) : (
+                    <div className="backup-list">
+                      {localBackups.slice(0, 10).map((item) => (
+                        <div key={item.name} className="backup-item">
+                          <div className="backup-item-info">
+                            <span className="backup-item-name">{item.name}</span>
+                            <span className="backup-item-size">
+                              {(item.size / 1024).toFixed(1)} KB
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="settings-chip-btn"
+                            disabled={busy !== null}
+                            onClick={() => doRestoreBackup(item.name)}
+                          >
+                            {t("backup.restore")}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
                 <SettingRow
                   label={t("settings.autoPurge")}
@@ -1355,7 +1441,7 @@ export function SettingsPage() {
                     <img src={assetUrl("logo.png")} alt="" />
                   </div>
                   <div className="settings-about-heading">
-                    <div className="settings-about-name">ATodoList</div>
+                    <div className="settings-about-name">DoLaToDo</div>
                     <div className="settings-about-sub">
                       {t("settings.aboutVersion", { version: APP_VERSION })}
                     </div>
@@ -1599,7 +1685,7 @@ export function SettingsPage() {
                 type="text"
                 autoFocus
                 value={nameDraft}
-                placeholder="ATodoList"
+                placeholder="DoLaToDo"
                 onChange={(e) => setNameDraft(e.target.value)}
               />
             </div>

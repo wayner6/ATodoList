@@ -256,7 +256,7 @@ describe("sectionsForView: 全部", () => {
       "list:list_emoji",
       "list:list_g",
     ]);
-    expect(sections.map((s) => s.title)).toEqual(["任务", "😊222", "组内列表"]);
+    expect(sections.map((s) => s.title)).toEqual(["未分类", "😊222", "组内列表"]);
     expect(sections.map((s) => s.tasks.map((t) => t.title))).toEqual([
       ["默认"],
       ["表情"],
@@ -341,7 +341,7 @@ describe("sectionsForView: 已完成", () => {
       `list:${DEFAULT_LIST_ID}`,
       "list:list_emoji",
     ]);
-    expect(sections.map((s) => s.title)).toEqual(["任务", "😊222"]);
+    expect(sections.map((s) => s.title)).toEqual(["未分类", "😊222"]);
     expect(sections[0].tasks.map((t) => t.title)).toEqual(["晚完成", "早完成"]);
     expect(sections[1].tasks.map((t) => t.title)).toEqual(["表情完成"]);
   });

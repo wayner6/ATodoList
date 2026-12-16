@@ -26,7 +26,8 @@ export function GlassSelect({
 }: GlassSelectProps) {
   const [open, setOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{
-    top: number;
+    top?: number;
+    bottom?: number;
     left: number;
     width: number;
     openUp: boolean;
@@ -48,7 +49,8 @@ export function GlassSelect({
       window.innerWidth - width - 12,
     );
     setMenuPos({
-      top: openUp ? rect.top - 6 : rect.bottom + 6,
+      top: openUp ? undefined : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
       left,
       width,
       openUp,
@@ -118,6 +120,7 @@ export function GlassSelect({
               className={`glass-select-menu ${menuPos.openUp ? "open-up" : ""}`}
               style={{
                 top: menuPos.top,
+                bottom: menuPos.bottom,
                 left: menuPos.left,
                 width: menuPos.width,
               }}

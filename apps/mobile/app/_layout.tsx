@@ -119,12 +119,12 @@ export default function RootLayout() {
         startupNavDoneRef.current = true;
         const st = useMobileStore.getState();
         const startup = st.db.settings.startupView;
-        if (!startup || startup === "myday") {
-          router.push("/list/smart:myday");
+        if (!startup || startup === "myday" || startup === "planned" || startup === "all") {
+          router.push("/list/smart:all");
           return;
         }
-        if (startup === "planned" || startup === "calendar" || startup === "all") {
-          router.push(`/list/smart:${startup}`);
+        if (startup === "calendar") {
+          router.push("/list/smart:calendar");
           return;
         }
         if (startup === "last" && st.db.settings.lastViewKey) {
@@ -140,7 +140,7 @@ export default function RootLayout() {
             return;
           }
         }
-        router.push("/list/smart:myday");
+        router.push("/list/smart:all");
       })
       .catch(() => {});
 

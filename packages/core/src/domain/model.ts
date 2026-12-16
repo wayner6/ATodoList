@@ -14,8 +14,11 @@ export const SMART_VIEWS = [
   "calendar",
   "all",
   "completed",
+  "trash",
 ] as const;
 export type SmartViewId = (typeof SMART_VIEWS)[number];
+export type TaskPriority = 0 | 1 | 2 | 3 | 4 | 5;
+export const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export type ToggleableSmartViewId =
   | "tomorrow"
   | "important"
@@ -36,6 +39,8 @@ export interface Attachment {
   updatedAt: number;
   updatedBy?: string;
   deletedAt?: number;
+  /** 从回收站彻底清除的标记（保留 deletedAt 墓碑以防多端同步复活） */
+  purged?: boolean;
 }
 
 export interface Step {
@@ -46,6 +51,8 @@ export interface Step {
   updatedAt: number;
   updatedBy?: string;
   deletedAt?: number;
+  /** 从回收站彻底清除的标记（保留 deletedAt 墓碑以防多端同步复活） */
+  purged?: boolean;
 }
 
 export type TaskReminder =
@@ -106,6 +113,8 @@ export interface Task {
   updatedAt: number;
   updatedBy?: string;
   deletedAt?: number;
+  /** 从回收站彻底清除的标记（保留 deletedAt 墓碑以防多端同步复活） */
+  purged?: boolean;
   /** 开始日期 YYYY-MM-DD；为空表示日期（点状）模式，非空表示时间段（段状）模式 */
   startDate?: string;
   /** 开始时间 HH:mm；仅段状且非全天模式生效 */
@@ -122,6 +131,8 @@ export interface Task {
   reminders?: TaskReminder[];
   reminderAt?: number;
   importance: "normal" | "high";
+  /** 0~5 颗星优先级（0 为无星，1~5 颗星自动同步 importance="high"） */
+  priority?: TaskPriority;
   myDay?: string | null;
   steps: Step[];
   recurrence?: RecurrenceRule;
@@ -162,6 +173,8 @@ export interface TaskList {
   updatedAt: number;
   updatedBy?: string;
   deletedAt?: number;
+  /** 从回收站彻底清除的标记（保留 deletedAt 墓碑以防多端同步复活） */
+  purged?: boolean;
   sourceId?: string;
 }
 
@@ -174,6 +187,8 @@ export interface TaskGroup {
   updatedAt: number;
   updatedBy?: string;
   deletedAt?: number;
+  /** 从回收站彻底清除的标记（保留 deletedAt 墓碑以防多端同步复活） */
+  purged?: boolean;
   sourceId?: string;
 }
 
@@ -880,7 +895,16 @@ export function createTask(
     timeblock: isEvent ? undefined : input.timeblock,
     reminders: input.reminders,
     reminderAt: input.reminderAt,
-    importance: input.importance ?? "normal",
+    importance:
+      (input.priority ?? (input.importance === "high" ? 3 : 0)) > 0
+        ? "high"
+        : "normal",
+    priority:
+      input.priority !== undefined
+        ? input.priority
+        : input.importance === "high"
+          ? 3
+          : 0,
     myDay: input.myDay ?? null,
     steps: input.steps ?? [],
     recurrence: isEvent ? undefined : input.recurrence,
@@ -930,6 +954,29 @@ export function activeTasks(db: DB): Task[] {
   return db.tasks.filter((t) => !t.deletedAt);
 }
 
+/** 归一化任务星级优先级（0~5 颗星）；兼容旧数据 importance="high" 默认映射为 3 颗星 */
+export function taskPriority(
+  task: Pick<Task, "priority" | "importance">,
+): TaskPriority {
+  if (typeof task.priority === "number" && Number.isFinite(task.priority)) {
+    const clamped = Math.max(0, Math.min(5, Math.round(task.priority)));
+    return clamped as TaskPriority;
+  }
+  return task.importance === "high" ? 3 : 0;
+}
+
+/** 回收站中的任务（软删除 30 天内且未被彻底清除，按删除时间倒序） */
+export function trashedTasks(db: DB, now = Date.now()): Task[] {
+  return db.tasks
+    .filter(
+      (t) =>
+        Boolean(t.deletedAt) &&
+        !t.purged &&
+        now - (t.deletedAt ?? 0) <= TRASH_RETENTION_MS,
+    )
+    .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
+}
+
 export function tasksInList(db: DB, listId: string): Task[] {
   return activeTasks(db)
     .filter((t) => t.listId === listId)
@@ -976,12 +1023,12 @@ export function profileDisplay(
   if ("settings" in source && "shared" in source) {
     const p = resolveProfile(source);
     return {
-      name: p.name?.trim() || "ATodoList",
+      name: p.name?.trim() || "DoLaToDo",
       subtitle:
         p.subtitle?.trim() || source.settings.webdavUser?.trim() || undefined,
     };
   }
-  const name = source.profileName?.trim() || "ATodoList";
+  const name = source.profileName?.trim() || "DoLaToDo";
   const subtitle =
     source.profileSubtitle?.trim() ||
     source.webdavUser?.trim() ||

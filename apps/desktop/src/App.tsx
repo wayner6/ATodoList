@@ -224,9 +224,11 @@ export default function App() {
     if (!ready || startupAppliedRef.current) return;
     startupAppliedRef.current = true;
     const st = useStore.getState();
-    const startup = st.db.settings.startupView ?? "myday";
-    if (startup === "planned" || startup === "calendar" || startup === "all") {
+    const startup = st.db.settings.startupView ?? "all";
+    if (startup === "calendar" || startup === "all") {
       st.setView({ type: "smart", id: startup });
+    } else if (startup === "myday" || startup === "planned") {
+      st.setView({ type: "smart", id: "all" });
     } else if (startup === "last" && st.db.settings.lastViewKey) {
       const key = st.db.settings.lastViewKey;
       if (key.startsWith("list:")) {

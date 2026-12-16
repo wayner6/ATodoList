@@ -107,6 +107,11 @@ export const api = {
   exportData: (path: string, content: string) =>
     invoke<void>("export_data", { path, content }),
   importData: (path: string) => invoke<string>("import_data", { path }),
+  listBackups: () =>
+    invoke<{ name: string; size: number; modifiedAt: number }[]>(
+      "list_backups",
+    ),
+  readBackup: (name: string) => invoke<string>("read_backup", { name }),
 
   attachmentAdd: (srcPath: string) =>
     invoke<Attachment>("attachment_add", { srcPath }),

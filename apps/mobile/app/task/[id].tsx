@@ -78,7 +78,9 @@ import {
   reminderLabel,
   taskById,
   taskToScheduleFields,
+  taskPriority,
   todayISO,
+  type TaskPriority,
   toggleScheduleAllDay,
   type Task,
   tomorrowISO,
@@ -123,6 +125,7 @@ export default function TaskDetailScreen() {
   const db = useMobileStore((s) => s.db);
   const toggleComplete = useMobileStore((s) => s.toggleComplete);
   const toggleImportance = useMobileStore((s) => s.toggleImportance);
+  const setTaskPriority = useMobileStore((s) => s.setTaskPriority);
   const updateTask = useMobileStore((s) => s.updateTask);
   const setMyDay = useMobileStore((s) => s.setMyDay);
   const setTaskTimeblock = useMobileStore((s) => s.setTaskTimeblock);
@@ -563,25 +566,26 @@ export default function TaskDetailScreen() {
             ]}
           />
 
-          <Pressable
-            onPress={() => toggleImportance(task.id)}
-            hitSlop={10}
-            accessibilityLabel={
-              task.importance === "high"
-                ? t("task.unmarkImportant")
-                : t("task.markImportant")
-            }
-          >
-            <Star
-              size={22}
-              color={
-                task.importance === "high" ? palette.accent : palette.textMuted
-              }
-              fill={
-                task.importance === "high" ? palette.accent : "transparent"
-              }
-            />
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            {([1, 2, 3, 4, 5] as const satisfies readonly TaskPriority[]).map((n) => {
+              const cur = taskPriority(task);
+              const filled = n <= cur;
+              return (
+                <Pressable
+                  key={n}
+                  onPress={() => setTaskPriority(task.id, cur === n ? 0 : n)}
+                  hitSlop={4}
+                  accessibilityLabel={`${n} ★`}
+                >
+                  <Star
+                    size={18}
+                    color={filled ? "#f59e0b" : palette.textMuted}
+                    fill={filled ? "#f59e0b" : "transparent"}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
         {/* 步骤列表（支持勾选、拖拽调序、提升为任务、删除） */}

@@ -222,6 +222,66 @@ pub fn export_data(path: String, content: String) -> Result<(), String> {
     fs::write(&path, content).map_err(|e| format!("{}: {e}", msg("导出失败", "Export failed")))
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupEntry {
+    pub name: String,
+    pub size: u64,
+    pub modified_at: u64,
+}
+
+#[tauri::command]
+pub fn list_backups(app: AppHandle) -> Result<Vec<BackupEntry>, String> {
+    let dir = data_dir(&app)?.join("backups");
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+    let mut entries = Vec::new();
+    let rd = fs::read_dir(&dir)
+        .map_err(|e| format!("{}: {e}", msg("读取备份目录失败", "Failed to read backups")))?;
+    for entry in rd.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".json") {
+            continue;
+        }
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        let modified_at = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+        entries.push(BackupEntry {
+            name,
+            size: meta.len(),
+            modified_at,
+        });
+    }
+    entries.sort_by(|a, b| b.name.cmp(&a.name));
+    Ok(entries)
+}
+
+#[tauri::command]
+pub fn read_backup(app: AppHandle, name: String) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty()
+        || !trimmed.ends_with(".json")
+        || trimmed.contains('/')
+        || trimmed.contains('\\')
+        || trimmed.contains("..")
+    {
+        return Err(msg("无效的备份文件名", "Invalid backup filename").to_string());
+    }
+    let path = data_dir(&app)?.join("backups").join(trimmed);
+    fs::read_to_string(&path)
+        .map_err(|e| format!("{}: {e}", msg("读取备份文件失败", "Failed to read backup")))
+}
+
 #[tauri::command]
 pub fn import_data(path: String) -> Result<String, String> {
     fs::read_to_string(&path)

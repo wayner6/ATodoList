@@ -130,6 +130,6 @@ describe("buildMyDayWidgetSnapshot", () => {
     const snap = buildMyDayWidgetSnapshot(db, { today, locale: "zh-CN" });
     expect(snap.myDayCount).toBe(1);
     expect(snap.items.map((item) => item.id)).toEqual([manualTask.id]);
-    expect(snap.items[0].listName).toBe("任务");
+    expect(snap.items[0].listName).toBe("未分类");
   });
 });

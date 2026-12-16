@@ -92,6 +92,8 @@ function SmartIcon({ id, color }: { id: SmartViewId; color: string }) {
       return <InfinityIcon size={21} color={color} />;
     case "completed":
       return <CheckCircle2 size={21} color={color} />;
+    case "trash":
+      return <Trash2 size={21} color={color} />;
   }
 }
 
@@ -258,13 +260,15 @@ export default function ListsHomeScreen() {
           <View
             style={[
               styles.avatar,
-              { borderColor: palette.border, backgroundColor: palette.bgGrouped },
+              avatarUri
+                ? { borderColor: palette.border, backgroundColor: palette.bgGrouped }
+                : { borderWidth: 0, borderRadius: 8, backgroundColor: "transparent" },
             ]}
           >
             <Image
               source={avatarUri ? { uri: avatarUri } : APP_LOGO}
               style={styles.avatarImg}
-              resizeMode="cover"
+              resizeMode={avatarUri ? "cover" : "contain"}
             />
           </View>
           <View style={styles.profileTextWrap}>
@@ -369,87 +373,52 @@ export default function ListsHomeScreen() {
           <RefreshControl refreshing={sync.running} onRefresh={handleRefresh} />
         }
       >
-        {/* 我的一天 */}
-        {(() => {
-          const myday = SMART_ITEMS[0];
-          const count = counts[myday.id] ?? 0;
-          return (
-            <Pressable
-              key={myday.id}
-              style={styles.navRow}
-              onPress={() => router.push(`/list/smart:${myday.id}`)}
-            >
-              <View style={styles.navLeft}>
-                <SmartIcon id={myday.id} color={myday.color} />
-                <Text style={[styles.navLabel, { color: palette.text }]}>
-                  {t(myday.labelKey)}
-                </Text>
-              </View>
-              {count > 0 ? (
-                <Text style={[styles.countText, { color: palette.textMuted }]}>
-                  {count}
-                </Text>
-              ) : null}
-            </Pressable>
-          );
-        })()}
+        {/* 核心 3 入口：待办 / 日历 / 优先级（与桌面端完全统一） */}
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/list/smart:all")}
+        >
+          <View style={styles.navLeft}>
+            <Sun size={21} color="#f97316" />
+            <Text style={[styles.navLabel, { color: palette.text }]}>
+              {t("view.all")}
+            </Text>
+          </View>
+          {(counts.all ?? 0) > 0 ? (
+            <Text style={[styles.countText, { color: palette.textMuted }]}>
+              {counts.all}
+            </Text>
+          ) : null}
+        </Pressable>
 
-        {/* 固定默认「任务」清单（与桌面端顺序保持一致：紧随「我的一天」） */}
-        {defaultList ? (
-          <Pressable
-            style={styles.navRow}
-            onPress={() => router.push(`/list/list:${defaultList.id}`)}
-          >
-            <View style={styles.navLeft}>
-              <Home
-                size={21}
-                color={
-                  defaultList.theme?.accent ||
-                  defaultList.theme?.color ||
-                  defaultList.theme?.preset
-                    ? listAccentColor(defaultList.theme, palette.dark)
-                    : "#4f6bed"
-                }
-              />
-              <Text style={[styles.navLabel, { color: palette.text }]}>
-                {displayListName(defaultList, locale)}
-              </Text>
-            </View>
-            {(listTaskCounts.get(defaultList.id) ?? 0) > 0 ? (
-              <Text style={[styles.countText, { color: palette.textMuted }]}>
-                {listTaskCounts.get(defaultList.id)}
-              </Text>
-            ) : null}
-          </Pressable>
-        ) : null}
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/list/smart:calendar")}
+        >
+          <View style={styles.navLeft}>
+            <CalendarDays size={21} color="#0a84ff" />
+            <Text style={[styles.navLabel, { color: palette.text }]}>
+              {t("view.calendar")}
+            </Text>
+          </View>
+        </Pressable>
 
-        {/* 其余智能列表（明天 / 重要 / 计划内 / 日历 / 全部 / 已完成） */}
-        {SMART_ITEMS.slice(1)
-          .filter((item) =>
-            item.toggleable ? isSmartViewVisible(db, item.toggleable, counts) : true,
-          )
-          .map((item) => {
-            const count = counts[item.id] ?? 0;
-            return (
-              <Pressable
-                key={item.id}
-                style={styles.navRow}
-                onPress={() => router.push(`/list/smart:${item.id}`)}
-              >
-                <View style={styles.navLeft}>
-                  <SmartIcon id={item.id} color={item.color} />
-                  <Text style={[styles.navLabel, { color: palette.text }]}>
-                    {t(item.labelKey)}
-                  </Text>
-                </View>
-                {item.id !== "completed" && item.id !== "calendar" && count > 0 ? (
-                  <Text style={[styles.countText, { color: palette.textMuted }]}>
-                    {count}
-                  </Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/list/smart:important")}
+        >
+          <View style={styles.navLeft}>
+            <Star size={21} color="#f59e0b" />
+            <Text style={[styles.navLabel, { color: palette.text }]}>
+              {t("view.important")}
+            </Text>
+          </View>
+          {(counts.important ?? 0) > 0 ? (
+            <Text style={[styles.countText, { color: palette.textMuted }]}>
+              {counts.important}
+            </Text>
+          ) : null}
+        </Pressable>
 
         <View style={[styles.divider, { backgroundColor: palette.border }]} />
 
@@ -469,6 +438,40 @@ export default function ListsHomeScreen() {
           onReorder={handleReorder}
           onReorderGroups={handleReorderGroups}
         />
+
+        {customLists.length > 0 || groups.length > 0 ? (
+          <View style={[styles.divider, { backgroundColor: palette.border }]} />
+        ) : null}
+
+        {/* 底部存档区：已完成 + 回收站 */}
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/list/smart:completed")}
+        >
+          <View style={styles.navLeft}>
+            <CheckCircle2 size={21} color="#10b981" />
+            <Text style={[styles.navLabel, { color: palette.text }]}>
+              {t("view.completed")}
+            </Text>
+          </View>
+        </Pressable>
+
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/list/smart:trash")}
+        >
+          <View style={styles.navLeft}>
+            <Trash2 size={21} color="#ef4444" />
+            <Text style={[styles.navLabel, { color: palette.text }]}>
+              {t("view.trash")}
+            </Text>
+          </View>
+          {(counts.trash ?? 0) > 0 ? (
+            <Text style={[styles.countText, { color: palette.textMuted }]}>
+              {counts.trash}
+            </Text>
+          ) : null}
+        </Pressable>
       </ScrollView>
 
       {/* 固定底部操作栏：+ 新建列表 | 新建分组 */}
@@ -628,9 +631,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },

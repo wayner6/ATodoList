@@ -239,11 +239,10 @@ body {
 }
 
 .custom-titlebar-logo {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
-  object-fit: cover;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: contain;
 }
 
 .custom-titlebar-title {
@@ -1317,7 +1316,18 @@ body {
 }
 
 .glass-select-menu.open-up {
-  transform: translateY(-100%);
+  animation: glassMenuInUp 0.13s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes glassMenuInUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 :root[data-theme="dark"] .glass-select-menu {
@@ -1509,6 +1519,351 @@ body {
   border-color: rgba(255, 255, 255, 0.14);
   color: #f8fafc;
 }
+
+/* ============================================================================
+ * 5-Star Priority Rating, Trash View, Batch Action Bar & Local Backup Center
+ * ============================================================================ */
+
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.star-rating-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  border-radius: 4px;
+  opacity: 0.45;
+  transition: opacity 0.12s ease, transform 0.12s ease, color 0.12s ease;
+}
+
+.star-rating.has-value .star-rating-btn,
+.task-row:hover .star-rating-btn,
+.star-rating:hover .star-rating-btn {
+  opacity: 0.9;
+}
+
+.star-rating-btn:hover {
+  transform: scale(1.18);
+  color: #f59e0b;
+  opacity: 1;
+}
+
+.star-rating-btn.filled {
+  color: #f59e0b;
+  opacity: 1;
+}
+
+.row-star-rating {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+
+.header-pill-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-card-border);
+  background: var(--glass-card-bg);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.header-pill-btn:hover {
+  background: var(--glass-card-hover);
+}
+
+.header-pill-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.header-pill-btn.danger {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.header-pill-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.trash-row {
+  cursor: default;
+}
+
+.trash-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.trash-action-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-card-border);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.trash-action-btn.primary {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(10, 132, 255, 0.25);
+}
+
+.trash-action-btn.primary:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.trash-action-btn.danger {
+  color: #ef4444;
+}
+
+.trash-action-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.batch-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 34px 14px 34px;
+  padding: 10px 14px;
+  border-radius: 15px;
+  background: var(--glass-card-active);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow-hover);
+}
+
+.batch-bar-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-right: 4px;
+}
+
+.batch-bar-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-card-border);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.batch-bar-btn:hover:not(:disabled) {
+  background: var(--glass-card-hover);
+}
+
+.batch-bar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.batch-bar-btn.danger {
+  color: #ef4444;
+}
+
+.batch-bar-priority,
+.batch-bar-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.batch-bar-select {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-card-border);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.backup-auto-section {
+  padding: 12px 16px;
+  border-top: 1px solid var(--divider);
+}
+
+.backup-auto-head {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.backup-auto-empty {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+  padding: 6px 0;
+}
+
+.backup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.backup-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-card-border);
+}
+
+.backup-item-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.backup-item-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.backup-item-size {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+/* QuickAdd Compact GlassSelect & Floating Calendar/Reminder Popover */
+.quick-add-list-select .glass-select-trigger,
+.batch-bar-move .glass-select-trigger {
+  height: 28px;
+  min-width: 108px;
+  padding: 0 8px 0 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.quick-add-popover {
+  position: fixed;
+  z-index: 9999;
+  width: fit-content;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 18px 44px -10px rgba(15, 23, 42, 0.24),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: glassMenuInUp 0.13s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.quick-add-popover .date-picker {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  margin: 0 !important;
+  width: 100% !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.quick-add-popover-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.quick-add-preset-btn {
+  flex: 1;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--glass-card-border);
+  background: var(--glass-surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+/* Unified macOS Frosted Glass Right-Click & Context Menus */
+.menu,
+.list-menu,
+.account-menu {
+  border-radius: 13px !important;
+  padding: 5px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(15, 23, 42, 0.09) !important;
+  box-shadow:
+    0 16px 40px -8px rgba(15, 23, 42, 0.2),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+:root[data-theme="dark"] .menu,
+:root[data-theme="dark"] .list-menu,
+:root[data-theme="dark"] .account-menu {
+  background: rgba(30, 41, 59, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 20px 48px -10px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.menu button,
+.list-menu button {
+  border-radius: 8px !important;
+}
+
+.quick-add-preset-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+
 
 
 

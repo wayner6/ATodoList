@@ -29,7 +29,7 @@ export async function checkForMobileUpdate(
   const timeout = setTimeout(() => controller.abort(), 12_000);
   const headers = {
     Accept: "application/vnd.github+json",
-    "User-Agent": `ATodoList/${MOBILE_APP_VERSION} (${Platform.OS})`,
+    "User-Agent": `DoLaToDo/${MOBILE_APP_VERSION} (${Platform.OS})`,
   };
   try {
     let resp: Response;

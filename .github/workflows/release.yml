@@ -100,17 +100,17 @@ jobs:
           - **macOS**：Apple Silicon（M1–M4）下载 `*_aarch64.dmg`，Intel 机型下载 `*_x64.dmg`
           - **Linux**：下载 `*.AppImage`（通用，内置 `AppImageUpdate` `.zsync` 增量更新元数据）或 `*.deb`（Debian / Ubuntu）
           - **Android**：下载 `*_android.apk` 直接安装
-          - **iOS**：下载 `*_ios_unsigned.ipa`，使用 Sideloadly / AltStore 免费签名侧载（详见 [docs/ios-sideload.zh-CN.md](https://github.com/wayner6/ATodoList/blob/master/docs/ios-sideload.zh-CN.md)）
+          - **iOS**：下载 `*_ios_unsigned.ipa`，使用 Sideloadly / AltStore 免费签名侧载（详见 [docs/ios-sideload.zh-CN.md](https://github.com/wayner6/DoLaToDo/blob/master/docs/ios-sideload.zh-CN.md)）
 
           > **安全提示**：开源项目暂未购买商业代码签名证书。Windows 首次运行若弹出 SmartScreen 拦截，请点击「更多信息」→「仍要运行」；macOS 若提示无法验证开发者，请在「系统设置 → 隐私与安全性」中点击「仍要打开」。所有产物均由 GitHub Actions 公开源码自动构建，可通过附件 `SHA256SUMS.txt` 校验完整性。
 
-          完整变更记录见 [CHANGELOG.md](https://github.com/wayner6/ATodoList/blob/master/CHANGELOG.md)。
+          完整变更记录见 [CHANGELOG.md](https://github.com/wayner6/DoLaToDo/blob/master/CHANGELOG.md)。
           EOF
           } > release-body.md
 
           RELEASE_ID=$(gh api -X POST "repos/${{ github.repository }}/releases" \
             -f tag_name="${TAG}" \
-            -f name="ATodoList ${TAG}" \
+            -f name="DoLaToDo ${TAG}" \
             -F draft=true \
             -F prerelease="${PRERELEASE}" \
             -F body=@release-body.md \
@@ -197,8 +197,8 @@ jobs:
           curl -fsSL -o appimagetool-x86_64.AppImage \
             "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x appimagetool-x86_64.AppImage
-          OUT="ATodoList_${VER}_amd64.AppImage"
-          UPD_INFO="gh-releases-zsync|${{ github.repository_owner }}|ATodoList|latest|ATodoList_*_amd64.AppImage.zsync"
+          OUT="DoLaToDo_${VER}_amd64.AppImage"
+          UPD_INFO="gh-releases-zsync|${{ github.repository_owner }}|DoLaToDo|latest|DoLaToDo_*_amd64.AppImage.zsync"
           ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run \
             -u "${UPD_INFO}" "${APPDIR}" "${OUT}"
           test -f "${OUT}"
@@ -218,7 +218,7 @@ jobs:
           $ver = "${{ needs.create-release.outputs.version }}"
           $tag = "${{ needs.create-release.outputs.tag }}"
           $exe = "apps/desktop/src-tauri/target/release/macrohard-todo.exe"
-          $zip = "ATodoList_${ver}_windows_x64_portable.zip"
+          $zip = "DoLaToDo_${ver}_windows_x64_portable.zip"
           Compress-Archive -Path $exe -DestinationPath $zip -Force
           gh release upload $tag $zip -R "${{ github.repository }}" --clobber
 
@@ -264,7 +264,7 @@ jobs:
         run: |
           VER="${{ needs.create-release.outputs.version }}"
           TAG="${{ needs.create-release.outputs.tag }}"
-          OUT="ATodoList_${VER}_android.apk"
+          OUT="DoLaToDo_${VER}_android.apk"
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "${OUT}"
           gh release upload "${TAG}" "${OUT}" -R "${{ github.repository }}" --clobber
 
@@ -316,7 +316,7 @@ jobs:
         run: |
           VER="${{ needs.create-release.outputs.version }}"
           TAG="${{ needs.create-release.outputs.tag }}"
-          OUT="ATodoList_${VER}_ios_unsigned.ipa"
+          OUT="DoLaToDo_${VER}_ios_unsigned.ipa"
           APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
           if [ -z "$APP" ]; then
             echo "No .app found; build products:"

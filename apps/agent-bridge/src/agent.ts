@@ -69,7 +69,7 @@ function mapSyncError(error: unknown, url: string): BridgeError {
   if (matchesMessage(message, "sync.errInvalidFormat")) {
     return new BridgeError(
       "REMOTE_INVALID",
-      `The remote document at ${displayUrl} is not a valid ATodoList data file.`,
+      `The remote document at ${displayUrl} is not a valid DoLaToDo data file.`,
       { url: displayUrl, cause: error },
     );
   }

@@ -209,7 +209,7 @@ export default function EditProfileScreen() {
               <TextInput
                 value={nameDraft}
                 onChangeText={setNameDraft}
-                placeholder="ATodoList"
+                placeholder="DoLaToDo"
                 placeholderTextColor={palette.textMuted}
                 clearButtonMode="while-editing"
                 returnKeyType="next"

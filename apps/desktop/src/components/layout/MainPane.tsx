@@ -73,6 +73,7 @@ import {
   type MessageKey,
   type Task,
   type TaskKind,
+  type TaskPriority,
 } from "@macrohard-todo/core";
 import {
   completedTasksForView,
@@ -93,6 +94,8 @@ import {
 } from "../../theme/themes";
 import { splitLeadingEmoji } from "@macrohard-todo/core";
 import { QuickAdd } from "../task/QuickAdd";
+import { GlassSelect } from "../ui/GlassSelect";
+import { StarRating } from "../ui/StarRating";
 import { CalendarView } from "../calendar/CalendarView";
 import {
   WeekTimelinePanel,
@@ -118,6 +121,7 @@ import {
   StarOutlineIcon,
   SunIcon,
   SunriseIcon,
+  TrashIcon,
 } from "../ui/icons";
 
 const SMART_TITLE_ICONS = {
@@ -128,6 +132,7 @@ const SMART_TITLE_ICONS = {
   calendar: CalendarDaysIcon,
   all: AllIcon,
   completed: CompletedIcon,
+  trash: TrashIcon,
 } as const;
 
 export function MainPane({
@@ -149,6 +154,14 @@ export function MainPane({
   const selectTask = useStore((s) => s.selectTask);
   const toggleComplete = useStore((s) => s.toggleComplete);
   const toggleImportance = useStore((s) => s.toggleImportance);
+  const setTaskPriority = useStore((s) => s.setTaskPriority);
+  const restoreTask = useStore((s) => s.restoreTask);
+  const purgeTask = useStore((s) => s.purgeTask);
+  const emptyTrash = useStore((s) => s.emptyTrash);
+  const batchComplete = useStore((s) => s.batchComplete);
+  const batchMoveToList = useStore((s) => s.batchMoveToList);
+  const batchDelete = useStore((s) => s.batchDelete);
+  const batchSetPriority = useStore((s) => s.batchSetPriority);
   const updateTask = useStore((s) => s.updateTask);
   const setTaskTimeblock = useStore((s) => s.setTaskTimeblock);
   const reorderTasks = useStore((s) => s.reorderTasks);
@@ -169,6 +182,24 @@ export function MainPane({
   const [calendarDate, setCalendarDate] = useState(() => todayISO());
   const [calendarQuickKind, setCalendarQuickKind] = useState<TaskKind>("event");
   const [kindTab, setKindTab] = useState<TaskKind>("todo");
+  const [batchMode, setBatchMode] = useState(false);
+  const [batchIds, setBatchIds] = useState<Set<string>>(() => new Set());
+  const [batchMoveListId, setBatchMoveListId] = useState(DEFAULT_LIST_ID);
+  const isTrash = view.type === "smart" && view.id === "trash";
+
+  useEffect(() => {
+    setBatchMode(false);
+    setBatchIds(new Set());
+  }, [view]);
+
+  const toggleBatchId = (id: string) => {
+    setBatchIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const [showPastEvents, setShowPastEvents] = useState<boolean | null>(null);
   const [weekPlannerOpen, setWeekPlannerOpen] = useState(false);
   const [skipPlannerAnim, setSkipPlannerAnim] = useState(false);
@@ -236,7 +267,8 @@ export function MainPane({
   const isTomorrow = view.type === "smart" && view.id === "tomorrow";
   const isCalendar = view.type === "smart" && view.id === "calendar";
   const isCompleted = view.type === "smart" && view.id === "completed";
-  const supportsKindSwitch = viewSupportsKindSwitch(view);
+  const supportsKindSwitch = false;
+  void viewSupportsKindSwitch;
   const isEventTab = supportsKindSwitch && kindTab === "event";
   const canOpenWeekPlanner = !isCalendar && !isCompleted && !isEventTab;
   const plannerVisible = weekPlannerOpen && canOpenWeekPlanner && !selectedTaskId;
@@ -477,6 +509,10 @@ export function MainPane({
     },
     onToggle: () => toggleComplete(task.id),
     onToggleStar: () => toggleImportance(task.id),
+    onSetPriority: (priority: TaskPriority) => setTaskPriority(task.id, priority),
+    batchMode,
+    batchChecked: batchIds.has(task.id),
+    onToggleBatch: () => toggleBatchId(task.id),
     onContextMenu: (event: ReactMouseEvent<HTMLDivElement>) => {
       event.preventDefault();
       event.stopPropagation();
@@ -839,10 +875,91 @@ export function MainPane({
           </div>
           {subtitle ? <div className="main-subtitle">{subtitle}</div> : null}
         </div>
-        <div className="header-actions">{actions}</div>
+        <div className="header-actions">
+          {isTrash && visible.length > 0 ? (
+            <button
+              type="button"
+              className="header-pill-btn danger"
+              onClick={() =>
+                confirmDelete({
+                  title: t("trash.emptyAll"),
+                  message: t("trash.emptyConfirm"),
+                  confirmLabel: t("trash.emptyAll"),
+                  danger: true,
+                  onConfirm: () => emptyTrash(),
+                })
+              }
+            >
+              {t("trash.emptyAll")}
+            </button>
+          ) : null}
+          {!isCalendar && !isTrash ? (
+            <button
+              type="button"
+              className={`header-pill-btn ${batchMode ? "active" : ""}`}
+              onClick={() => {
+                setBatchMode((prev) => {
+                  if (prev) setBatchIds(new Set());
+                  return !prev;
+                });
+              }}
+            >
+              {batchMode ? t("batch.exit") : t("batch.select")}
+            </button>
+          ) : null}
+          {!isTrash ? actions : null}
+        </div>
       </div>
 
-      {isCalendar ? (
+      {isTrash ? (
+        <div className="task-scroll">
+          {visible.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-inner">
+                <div className="big">{t("trash.empty")}</div>
+                <div>{t("trash.emptyDesc")}</div>
+              </div>
+            </div>
+          ) : (
+            visible.map((task) => {
+              const deletedStr = task.deletedAt
+                ? new Date(task.deletedAt).toLocaleDateString(locale)
+                : "";
+              return (
+                <div key={task.id} className="task-row trash-row">
+                  <div className="task-main">
+                    <div className="task-title">{task.title}</div>
+                    <div className="task-meta">
+                      {listNames.get(task.listId) ? (
+                        <span className="meta">{listNames.get(task.listId)}</span>
+                      ) : null}
+                      {deletedStr ? (
+                        <span className="meta">{deletedStr}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="trash-row-actions">
+                    <button
+                      type="button"
+                      className="trash-action-btn primary"
+                      onClick={() => restoreTask(task.id)}
+                    >
+                      {t("trash.restore")}
+                    </button>
+                    <button
+                      type="button"
+                      className="trash-action-btn danger"
+                      onClick={() => purgeTask(task.id)}
+                    >
+                      {t("trash.purge")}
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : isCalendar ? (
         <CalendarView
           selectedDate={calendarDate}
           onSelectDate={setCalendarDate}
@@ -1157,8 +1274,9 @@ export function MainPane({
           </div>
         );
 
-        const quickAddBar = !isCompleted ? (
-          <QuickAdd
+        const quickAddBar =
+          !isCompleted && !batchMode ? (
+            <QuickAdd
             listId={targetListId}
             kind={isEventTab ? "event" : "todo"}
             myDay={isTomorrow ? tomorrowISO() : isMyDay}
@@ -1171,7 +1289,85 @@ export function MainPane({
           return (
             <>
               {listScroll}
-              {quickAddBar}
+              {batchMode ? (
+                <div className="batch-bar">
+                  <span className="batch-bar-count">
+                    {t("batch.selected", { count: batchIds.size })}
+                  </span>
+                  <button
+                    type="button"
+                    className="batch-bar-btn"
+                    onClick={() => {
+                      const allIds = visible.map((item) => item.id);
+                      setBatchIds(
+                        batchIds.size === allIds.length
+                          ? new Set()
+                          : new Set(allIds),
+                      );
+                    }}
+                  >
+                    {t("batch.selectAll")}
+                  </button>
+                  <button
+                    type="button"
+                    className="batch-bar-btn"
+                    disabled={batchIds.size === 0}
+                    onClick={() => {
+                      batchComplete([...batchIds], true);
+                      setBatchIds(new Set());
+                    }}
+                  >
+                    {t("batch.complete")}
+                  </button>
+                  <div className="batch-bar-priority" title={t("batch.priority")}>
+                    <StarRating
+                      value={0}
+                      onChange={(stars) => {
+                        if (batchIds.size === 0) return;
+                        batchSetPriority([...batchIds], stars);
+                        setBatchIds(new Set());
+                      }}
+                      size={13}
+                      compact
+                    />
+                  </div>
+                  <div className="batch-bar-move">
+                    <GlassSelect
+                      value={batchMoveListId}
+                      ariaLabel={t("batch.move")}
+                      options={activeLists(db).map((l) => ({
+                        value: l.id,
+                        label: displayListName(l, locale),
+                      }))}
+                      onChange={(v) => setBatchMoveListId(v)}
+                    />
+                    <button
+                      type="button"
+                      className="batch-bar-btn"
+                      disabled={batchIds.size === 0}
+                      onClick={() => {
+                        batchMoveToList([...batchIds], batchMoveListId);
+                        setBatchIds(new Set());
+                      }}
+                    >
+                      {t("batch.move")}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="batch-bar-btn danger"
+                    disabled={batchIds.size === 0}
+                    onClick={() => {
+                      batchDelete([...batchIds]);
+                      setBatchIds(new Set());
+                    }}
+                  >
+                    {t("batch.delete")}
+                  </button>
+                </div>
+              ) : (
+                quickAddBar
+              )}
             </>
           );
         }
@@ -1191,21 +1387,14 @@ export function MainPane({
       {isCalendar ? (
         <QuickAdd
           listId={targetListId}
-          kind={calendarQuickKind}
-          allowKindSwitch
-          onKindChange={setCalendarQuickKind}
+          kind="todo"
           myDay={false}
           important={false}
           dueToday={false}
           defaultDueDate={calendarDate}
-          placeholder={t(
-            calendarQuickKind === "event"
-              ? "calendar.addEventForDate"
-              : "calendar.addTodoForDate",
-            {
-              date: dueDateLabel(calendarDate, locale),
-            },
-          )}
+          placeholder={t("calendar.addTodoForDate", {
+            date: dueDateLabel(calendarDate, locale),
+          })}
         />
       ) : null}
     </main>

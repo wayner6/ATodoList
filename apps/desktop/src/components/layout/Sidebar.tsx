@@ -409,61 +409,73 @@ export function Sidebar({
           <button
             type="button"
             className={`sidebar-rail-btn ${
-              view.type === "smart" && view.id === "myday" ? "active" : ""
+              view.type === "smart" && view.id === "all" ? "active" : ""
             }`}
-            onClick={() => setView({ type: "smart", id: "myday" })}
-            title={t("view.myday")}
-            aria-label={t("view.myday")}
-            aria-current={
-              view.type === "smart" && view.id === "myday" ? "page" : undefined
-            }
+            onClick={() => setView({ type: "smart", id: "all" })}
+            title={t("view.all")}
+            aria-label={t("view.all")}
           >
-            <SunIcon
-              size={16}
-              strokeWidth={1.5}
-              style={{ color: "var(--accent)" }}
-            />
+            <SunIcon size={16} strokeWidth={1.5} style={{ color: "#f97316" }} />
+            {counts.all > 0 ? (
+              <span className="sidebar-rail-badge">
+                {counts.all > 99 ? "99+" : counts.all}
+              </span>
+            ) : null}
           </button>
           <button
             type="button"
             className={`sidebar-rail-btn ${
-              view.type === "list" && view.id === DEFAULT_LIST_ID ? "active" : ""
+              view.type === "smart" && view.id === "calendar" ? "active" : ""
             }`}
-            onClick={() => setView({ type: "list", id: DEFAULT_LIST_ID })}
-            title={defaultListName}
-            aria-label={defaultListName}
-            aria-current={
-              view.type === "list" && view.id === DEFAULT_LIST_ID
-                ? "page"
-                : undefined
-            }
+            onClick={() => setView({ type: "smart", id: "calendar" })}
+            title={t("view.calendar")}
+            aria-label={t("view.calendar")}
           >
-            <HomeIcon size={16} strokeWidth={1.5} />
+            <CalendarDaysIcon size={16} strokeWidth={1.5} style={{ color: "#0a84ff" }} />
           </button>
-          {SMART_ITEMS.filter(({ id }) =>
-            isSmartViewVisible(db, id, counts, view),
-          ).map(({ id, labelKey, Icon, color }) => {
-            const active = view.type === "smart" && view.id === id;
-            const count = counts[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`sidebar-rail-btn ${active ? "active" : ""}`}
-                onClick={() => setView({ type: "smart", id })}
-                title={t(labelKey)}
-                aria-label={t(labelKey)}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon size={16} strokeWidth={1.5} style={{ color }} />
-                {id !== "completed" && id !== "calendar" && count > 0 ? (
-                  <span className="sidebar-rail-badge">
-                    {count > 99 ? "99+" : count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            className={`sidebar-rail-btn ${
+              view.type === "smart" && view.id === "important" ? "active" : ""
+            }`}
+            onClick={() => setView({ type: "smart", id: "important" })}
+            title={t("view.important")}
+            aria-label={t("view.important")}
+          >
+            <StarOutlineIcon size={16} strokeWidth={1.5} style={{ color: "#f59e0b" }} />
+            {counts.important > 0 ? (
+              <span className="sidebar-rail-badge">
+                {counts.important > 99 ? "99+" : counts.important}
+              </span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            className={`sidebar-rail-btn ${
+              view.type === "smart" && view.id === "completed" ? "active" : ""
+            }`}
+            onClick={() => setView({ type: "smart", id: "completed" })}
+            title={t("view.completed")}
+            aria-label={t("view.completed")}
+          >
+            <CompletedIcon size={16} strokeWidth={1.5} style={{ color: "#10b981" }} />
+          </button>
+          <button
+            type="button"
+            className={`sidebar-rail-btn ${
+              view.type === "smart" && view.id === "trash" ? "active" : ""
+            }`}
+            onClick={() => setView({ type: "smart", id: "trash" })}
+            title={t("view.trash")}
+            aria-label={t("view.trash")}
+          >
+            <TrashIcon size={16} strokeWidth={1.5} style={{ color: "#ef4444" }} />
+            {counts.trash > 0 ? (
+              <span className="sidebar-rail-badge">
+                {counts.trash > 99 ? "99+" : counts.trash}
+              </span>
+            ) : null}
+          </button>
         </div>
         <div className="sidebar-rail-spacer" />
         <button
@@ -587,59 +599,46 @@ export function Sidebar({
       </div>
 
       <div className="sidebar-scroll">
+        {/* 核心 3 入口：待办（唯一主入口） / 日历 / 优先级 */}
         <div
           className={`nav-item ${
-            view.type === "smart" && view.id === "myday" ? "active" : ""
+            view.type === "smart" && view.id === "all" ? "active" : ""
           }`}
-          onClick={() => setView({ type: "smart", id: "myday" })}
+          onClick={() => setView({ type: "smart", id: "all" })}
         >
-          <span className="nav-icon" style={{ color: "var(--accent)" }}>
+          <span className="nav-icon" style={{ color: "#f97316" }}>
             <SunIcon size={16} strokeWidth={1.5} />
           </span>
-          <span className="nav-label">{t("view.myday")}</span>
+          <span className="nav-label">{t("view.all")}</span>
+          {counts.all > 0 ? <span className="nav-count">{counts.all}</span> : null}
         </div>
 
         <div
           className={`nav-item ${
-            view.type === "list" && view.id === DEFAULT_LIST_ID ? "active" : ""
+            view.type === "smart" && view.id === "calendar" ? "active" : ""
           }`}
-          onClick={() => setView({ type: "list", id: DEFAULT_LIST_ID })}
+          onClick={() => setView({ type: "smart", id: "calendar" })}
         >
-          <span
-            className="nav-icon"
-            style={defaultListAccent ? { color: defaultListAccent } : undefined}
-          >
-            <HomeIcon size={16} strokeWidth={1.5} />
+          <span className="nav-icon" style={{ color: "#0a84ff" }}>
+            <CalendarDaysIcon size={16} strokeWidth={1.5} />
           </span>
-          <span className="nav-label">
-            {defaultList ? displayListName(defaultList, locale) : t("list.defaultName")}
-          </span>
-          {(perList[DEFAULT_LIST_ID] ?? 0) > 0 ? (
-            <span className="nav-count">{perList[DEFAULT_LIST_ID]}</span>
-          ) : null}
+          <span className="nav-label">{t("view.calendar")}</span>
         </div>
 
-        {SMART_ITEMS.filter(({ id }) =>
-          isSmartViewVisible(db, id, counts, view),
-        ).map(({ id, labelKey, Icon, color }) => {
-          const active = view.type === "smart" && view.id === id;
-          const count = counts[id];
-          return (
-            <div
-              key={id}
-              className={`nav-item ${active ? "active" : ""}`}
-              onClick={() => setView({ type: "smart", id })}
-            >
-              <span className="nav-icon" style={{ color }}>
-                <Icon size={16} strokeWidth={1.5} />
-              </span>
-              <span className="nav-label">{t(labelKey)}</span>
-              {id !== "completed" && id !== "calendar" && count > 0 ? (
-                <span className="nav-count">{count}</span>
-              ) : null}
-            </div>
-          );
-        })}
+        <div
+          className={`nav-item ${
+            view.type === "smart" && view.id === "important" ? "active" : ""
+          }`}
+          onClick={() => setView({ type: "smart", id: "important" })}
+        >
+          <span className="nav-icon" style={{ color: "#f59e0b" }}>
+            <StarOutlineIcon size={16} strokeWidth={1.5} />
+          </span>
+          <span className="nav-label">{t("view.important")}</span>
+          {counts.important > 0 ? (
+            <span className="nav-count">{counts.important}</span>
+          ) : null}
+        </div>
 
         <div className="sidebar-divider" />
 
@@ -744,6 +743,38 @@ export function Sidebar({
             </div>
           ) : null}
         </DndContext>
+
+        {lists.length > 0 || groups.length > 0 || adding ? (
+          <div className="sidebar-divider" />
+        ) : null}
+
+        {/* 底部存档区：已完成 + 回收站 */}
+        <div
+          className={`nav-item ${
+            view.type === "smart" && view.id === "completed" ? "active" : ""
+          }`}
+          onClick={() => setView({ type: "smart", id: "completed" })}
+        >
+          <span className="nav-icon" style={{ color: "#10b981" }}>
+            <CompletedIcon size={16} strokeWidth={1.5} />
+          </span>
+          <span className="nav-label">{t("view.completed")}</span>
+        </div>
+
+        <div
+          className={`nav-item ${
+            view.type === "smart" && view.id === "trash" ? "active" : ""
+          }`}
+          onClick={() => setView({ type: "smart", id: "trash" })}
+        >
+          <span className="nav-icon" style={{ color: "#ef4444" }}>
+            <TrashIcon size={16} strokeWidth={1.5} />
+          </span>
+          <span className="nav-label">{t("view.trash")}</span>
+          {counts.trash > 0 ? (
+            <span className="nav-count">{counts.trash}</span>
+          ) : null}
+        </div>
       </div>
 
       <div className="sidebar-footer">
@@ -957,16 +988,6 @@ function SortableListRow({
           <span className="nav-label">{label}</span>
         )}
         <span className="nav-trailing">
-          <span
-            className="nav-accent-dot"
-            style={{
-              backgroundColor: listAccentColor(
-                list.theme,
-                document.documentElement.dataset.theme === "dark",
-              ),
-            }}
-            aria-hidden="true"
-          />
           <span className="nav-count-slot">
             {count > 0 ? <span className="nav-count">{count}</span> : null}
           </span>
