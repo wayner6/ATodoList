@@ -43,10 +43,8 @@ export type WidgetActionPayload =
   | { type: "closeWidget" };
 
 const ALLOWED_SMART_VIEWS: readonly SmartViewId[] = [
-  "myday",
-  "tomorrow",
+  "all",
   "important",
-  "planned",
   "calendar",
 ];
 
@@ -60,5 +58,5 @@ export function parseWidgetViewKey(viewKey: string): View {
       return { type: "smart", id };
     }
   }
-  return { type: "smart", id: "myday" };
+  return { type: "smart", id: "all" };
 }

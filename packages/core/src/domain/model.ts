@@ -449,7 +449,7 @@ export interface DesktopWidgetSettings {
 
 export const DEFAULT_DESKTOP_WIDGET_SETTINGS: DesktopWidgetSettings = {
   enabled: false,
-  viewKey: "smart:myday",
+  viewKey: "smart:all",
   displayMode: "list",
   pinMode: "normal",
   sizePreset: "standard",
@@ -507,7 +507,11 @@ export function normalizeDesktopWidgetSettings(
     viewKey:
       typeof raw?.viewKey === "string" &&
       (raw.viewKey.startsWith("smart:") || raw.viewKey.startsWith("list:"))
-        ? raw.viewKey
+        ? raw.viewKey === "smart:myday" ||
+          raw.viewKey === "smart:tomorrow" ||
+          raw.viewKey === "smart:planned"
+          ? "smart:all"
+          : raw.viewKey
         : DEFAULT_DESKTOP_WIDGET_SETTINGS.viewKey,
     displayMode: isValidDesktopWidgetDisplayMode(raw?.displayMode)
       ? raw.displayMode

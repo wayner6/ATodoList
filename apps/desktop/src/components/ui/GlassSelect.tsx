@@ -9,6 +9,7 @@ export interface GlassSelectOption {
 
 interface GlassSelectProps {
   id?: string;
+  className?: string;
   value: string;
   options: readonly GlassSelectOption[];
   onChange: (value: string) => void;
@@ -18,6 +19,7 @@ interface GlassSelectProps {
 
 export function GlassSelect({
   id,
+  className,
   value,
   options,
   onChange,
@@ -97,7 +99,7 @@ export function GlassSelect({
         id={id}
         type="button"
         disabled={disabled}
-        className={`glass-select-trigger ${open ? "open" : ""}`}
+        className={`glass-select-trigger ${open ? "open" : ""} ${className ?? ""}`.trim()}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}

@@ -1,14 +1,14 @@
 <resources>
-  <string name="widget_title">My Day</string>
-  <string name="widget_description">Show today\'s tasks and open them with one tap</string>
-  <string name="widget_empty">No tasks for today</string>
-  <string name="widget_empty_signed_out">Open the app to sync your tasks</string>
+  <string name="widget_title">Todos</string>
+  <string name="widget_description">Show your todos and open them with one tap</string>
+  <string name="widget_empty">No todos yet</string>
+  <string name="widget_empty_signed_out">Open the app to sync your todos</string>
   <plurals name="widget_task_count">
-    <item quantity="one">%d task</item>
-    <item quantity="other">%d tasks</item>
+    <item quantity="one">%d todo</item>
+    <item quantity="other">%d todos</item>
   </plurals>
 
-  <string name="widget_add_title">Add task</string>
+  <string name="widget_add_title">Add todo</string>
   <string name="widget_add_description">Open quick add for a list</string>
   <string name="widget_stats_title">Completed in 30 days</string>
   <string name="widget_stats_description">Completion stats for the last 30 days</string>
@@ -16,7 +16,7 @@
   <string name="widget_stats_total">Total</string>
   <string name="widget_stats_average">Daily avg</string>
   <string name="widget_stats_empty">No completions in the last 30 days</string>
-  <string name="widget_default_list">Default list</string>
+  <string name="widget_default_list">Uncategorized</string>
 
   <string name="widget_config_title">Widget settings</string>
   <string name="widget_config_list">Target list</string>

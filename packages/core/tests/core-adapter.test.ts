@@ -139,7 +139,7 @@ describe("packages/core: buildMyDayWidgetSnapshot", () => {
     expect(snap.version).toBe(1);
     expect(snap.dateISO).toBe(today);
     expect(snap.updatedAt).toBe(12345);
-    expect(snap.myDayCount).toBe(2);
+    expect(snap.myDayCount).toBe(3);
     expect(snap.overdueCount).toBe(1);
     expect(snap.items).toHaveLength(1);
     expect(snap.items[0].title).toBe("今日主任务");

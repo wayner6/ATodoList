@@ -450,7 +450,7 @@ export const zhCN = {
   "widget.statsTotal": "总计",
   "widget.statsAverage": "日均",
   "widget.statsEmpty": "近 30 天还没有完成记录",
-  "widget.quickAddHint": "回车添加到我的一天",
+  "widget.quickAddHint": "回车添加待办",
   "settings.autoPurge": "自动清理已完成待办",
   "settings.autoPurgeDays": "{days} 天后",
   "settings.autoPurgeHint": "超过指定天数的已完成待办将自动清理（不会删除历史日程）",

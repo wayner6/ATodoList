@@ -1863,6 +1863,283 @@ body {
   color: var(--accent);
 }
 
+/* ============================================================================
+ * Frosted Glass Floating Widget — Synced with App Appearance Settings
+ * ============================================================================ */
+
+.widget-shell {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--glass-panel-border);
+  background: transparent;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-panel-shadow);
+  isolation: isolate;
+}
+
+.widget-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--bg-canvas);
+  opacity: var(--widget-opacity, 0.85);
+  pointer-events: none;
+  transition: opacity 0.16s ease, background 0.2s ease;
+}
+
+:root[data-theme="dark"] .widget-shell {
+  background: transparent;
+  border-color: var(--glass-panel-border);
+}
+
+.widget-shell.ultra-transparent {
+  box-shadow: none;
+  border-color: transparent;
+}
+
+.widget-shell.fully-transparent::before {
+  opacity: 0;
+}
+
+.widget-header {
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+
+.widget-view-select.glass-select-trigger {
+  min-width: 112px;
+  max-width: 168px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.widget-shell.ultra-transparent .widget-view-select.glass-select-trigger {
+  background: rgba(128, 128, 128, 0.12);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.widget-icon-btn {
+  border-radius: 8px;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.widget-icon-btn:hover {
+  background: var(--glass-card-bg);
+  color: var(--text);
+}
+
+.widget-icon-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.widget-settings-panel {
+  margin: 8px 10px 4px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.widget-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="dark"] .widget-seg {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.widget-seg-btn {
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.widget-seg-btn.active {
+  background: #ffffff;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="dark"] .widget-seg-btn.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.widget-toggle {
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  padding: 2px;
+  background: rgba(15, 23, 42, 0.16);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="dark"] .widget-toggle {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.widget-toggle span {
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.widget-toggle.on {
+  background: var(--accent);
+}
+
+.widget-toggle.on span {
+  transform: translateX(14px);
+}
+
+.widget-list {
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+.widget-task-row,
+.widget-timeline-row {
+  border-radius: 11px;
+  padding: 8px 10px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+.widget-task-row:hover,
+.widget-timeline-row:hover {
+  background: var(--glass-card-hover);
+}
+
+.widget-shell.ultra-transparent .widget-task-row,
+.widget-shell.ultra-transparent .widget-timeline-row {
+  background: rgba(128, 128, 128, 0.08);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.widget-check-btn {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.6px solid var(--checkbox-border);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.widget-check-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.widget-add-bar {
+  margin: 0 10px 10px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.widget-add-bar:focus-within {
+  background: var(--glass-card-active);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.widget-shell.ultra-transparent .widget-add-bar {
+  background: rgba(128, 128, 128, 0.1);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.widget-cal-cell.selected {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 8px;
+}
+
+.widget-stats-bar.today {
+  background: var(--accent);
+}
+
+/* Widget responds to app-wide Font Size preset */
+:root[data-font-size="small"] .widget-task-title,
+:root[data-font-size="small"] .widget-add-input {
+  font-size: 12px;
+}
+:root[data-font-size="small"] .widget-section-title,
+:root[data-font-size="small"] .widget-task-due,
+:root[data-font-size="small"] .widget-settings-label {
+  font-size: 10.5px;
+}
+
+:root[data-font-size="large"] .widget-task-title,
+:root[data-font-size="large"] .widget-add-input {
+  font-size: 15px;
+}
+:root[data-font-size="large"] .widget-section-title,
+:root[data-font-size="large"] .widget-task-due,
+:root[data-font-size="large"] .widget-settings-label {
+  font-size: 12.5px;
+}
+:root[data-font-size="large"] .widget-cal-title {
+  font-size: 14.5px;
+}
+
+/* Widget responds to app-wide List Density preset */
+:root[data-density="compact"] .widget-task-row,
+:root[data-density="compact"] .widget-timeline-row {
+  padding: 5px 8px;
+}
+:root[data-density="compact"] .widget-list {
+  padding: 6px 8px;
+  gap: 4px;
+}
+:root[data-density="compact"] .widget-header {
+  padding: 7px 10px 6px;
+}
+
+:root[data-density="spacious"] .widget-task-row,
+:root[data-density="spacious"] .widget-timeline-row {
+  padding: 11px 13px;
+}
+:root[data-density="spacious"] .widget-list {
+  padding: 10px 12px;
+  gap: 8px;
+}
+:root[data-density="spacious"] .widget-header {
+  padding: 12px 14px 10px;
+}
+
+
 
 
 

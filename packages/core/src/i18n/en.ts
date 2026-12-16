@@ -452,7 +452,7 @@ export const en: MessageDictionary = {
   "widget.statsTotal": "Total",
   "widget.statsAverage": "Daily avg",
   "widget.statsEmpty": "No completions in the last 30 days",
-  "widget.quickAddHint": "Press Enter to add to My Day",
+  "widget.quickAddHint": "Press Enter to add todo",
   "settings.autoPurge": "Auto-purge completed to-dos",
   "settings.autoPurgeDays": "After {days} days",
   "settings.autoPurgeHint": "Completed to-dos older than this will be purged automatically (past events are kept)",

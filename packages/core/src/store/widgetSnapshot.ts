@@ -3,11 +3,7 @@ import { isEventTask } from "../domain/schedule";
 import { resolveLocale, type Locale } from "../i18n";
 import { activeLists, activeTasks, displayListName, type DB } from "../domain/model";
 import { myDayTheme, themeAccent } from "../theme/themes";
-import {
-  isTaskInMyDay,
-  myDayOptionsFromSettings,
-  sortTasks,
-} from "../domain/views";
+import { sortTasks } from "../domain/views";
 import {
   buildCompletionStats,
   type WidgetCompletionStats,
@@ -54,16 +50,14 @@ export function buildMyDayWidgetSnapshot(
   const today = options?.today ?? todayISO();
   const maxItems = options?.maxItems ?? 8;
   const locale = options?.locale ?? resolveLocale(db.settings.language);
-  const myDayOpts = myDayOptionsFromSettings(db.settings);
   const listById = new Map(activeLists(db).map((l) => [l.id, l]));
 
-  const active = activeTasks(db).filter((t) => !isEventTask(t) && !t.completed);
-  const myDayRaw = active
-    .filter((t) => isTaskInMyDay(t, today, myDayOpts))
+  const active = activeTasks(db)
+    .filter((t) => !isEventTask(t) && !t.completed)
     .sort((a, b) => a.order - b.order);
 
-  const sort = db.settings.sortBy?.["smart:myday"] ?? "manual";
-  const sortedMyDay = sortTasks(myDayRaw, sort);
+  const sort = db.settings.sortBy?.["smart:all"] ?? "manual";
+  const sortedMyDay = sortTasks(active, sort);
 
   const isTaskOverdue = (dueDate?: string, dueTime?: string): boolean => {
     if (!dueDate) return false;

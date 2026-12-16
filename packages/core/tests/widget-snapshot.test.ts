@@ -89,7 +89,7 @@ describe("buildMyDayWidgetSnapshot", () => {
     expect(snap.version).toBe(1);
     expect(snap.dateISO).toBe(today);
     expect(snap.updatedAt).toBe(123456789);
-    expect(snap.myDayCount).toBe(2);
+    expect(snap.myDayCount).toBe(3);
     expect(snap.overdueCount).toBe(1);
     expect(snap.items).toHaveLength(1);
     expect(snap.stats.days).toHaveLength(30);
@@ -107,29 +107,27 @@ describe("buildMyDayWidgetSnapshot", () => {
     });
   });
 
-  it("respects showDueTodayInMyDay=false and excludes due-today tasks not manually added", () => {
+  it("includes all active todos regardless of legacy myDay settings", () => {
     const today = "2026-12-07";
     const db = createDB("dev");
     db.settings.showDueTodayInMyDay = false;
+    const dueTask = createTask("dev", {
+      listId: DEFAULT_LIST_ID,
+      title: "Due Today Only",
+      dueDate: today,
+      order: 0,
+    });
     const manualTask = createTask("dev", {
       listId: DEFAULT_LIST_ID,
       title: "Manual",
       myDay: today,
       order: 1,
     });
-    db.tasks = [
-      createTask("dev", {
-        listId: DEFAULT_LIST_ID,
-        title: "Due Today Only",
-        dueDate: today,
-        order: 0,
-      }),
-      manualTask,
-    ];
+    db.tasks = [dueTask, manualTask];
 
     const snap = buildMyDayWidgetSnapshot(db, { today, locale: "zh-CN" });
-    expect(snap.myDayCount).toBe(1);
-    expect(snap.items.map((item) => item.id)).toEqual([manualTask.id]);
+    expect(snap.myDayCount).toBe(2);
+    expect(snap.items.map((item) => item.id)).toEqual([dueTask.id, manualTask.id]);
     expect(snap.items[0].listName).toBe("未分类");
   });
 });

@@ -37,7 +37,6 @@ import {
   t,
   tasksForView,
   todayISO,
-  tomorrowISO,
   viewSupportsKindSwitch,
   widgetTaskSections,
   type DB,
@@ -72,6 +71,7 @@ import {
   UnlockIcon,
   QuickAddIcon,
 } from "../ui/icons";
+import { GlassSelect } from "../ui/GlassSelect";
 import {
   WIDGET_EVENT_ACTION,
   WIDGET_EVENT_REQUEST_STATE,
@@ -242,12 +242,34 @@ export function DesktopWidget() {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.backdrop = db?.settings.glassBackdrop ?? "mist";
+    root.dataset.glass = db?.settings.glassIntensity ?? "balanced";
+    root.dataset.density = db?.settings.uiDensity ?? "comfortable";
+    root.dataset.accent = db?.settings.accentColor ?? "sapphire";
+    root.dataset.fontSize = db?.settings.fontSize ?? "medium";
+  }, [
+    db?.settings.glassBackdrop,
+    db?.settings.glassIntensity,
+    db?.settings.uiDensity,
+    db?.settings.accentColor,
+    db?.settings.fontSize,
+  ]);
+
   const lists = useMemo(() => (db ? activeLists(db) : []), [db]);
   const effectiveViewKey = useMemo(() => {
-    if (!db) return "smart:myday";
+    if (!db) return "smart:all";
+    if (
+      prefs.viewKey === "smart:myday" ||
+      prefs.viewKey === "smart:tomorrow" ||
+      prefs.viewKey === "smart:planned"
+    ) {
+      return "smart:all";
+    }
     if (prefs.viewKey.startsWith("list:")) {
       const id = prefs.viewKey.slice(5);
-      if (!lists.some((l) => l.id === id)) return "smart:myday";
+      if (!lists.some((l) => l.id === id)) return "smart:all";
     }
     return prefs.viewKey;
   }, [db, prefs.viewKey, lists]);
@@ -260,7 +282,6 @@ export function DesktopWidget() {
   const sortKey = db?.settings.sortBy?.[effectiveViewKey] ?? "manual";
 
   const today = todayISO();
-  const tomorrow = tomorrowISO();
 
   const listTasks = useMemo(() => {
     if (!db) return [];
@@ -285,9 +306,15 @@ export function DesktopWidget() {
 
   const timelineBuckets = useMemo(() => {
     if (!db) return { timed: [], allDay: [] };
-    const todayTasks = tasksForView(db, { type: "smart", id: "myday" });
+    const allTasks = tasksForView(db, { type: "smart", id: "all" });
+    const todayTasks = allTasks.filter(
+      (task) =>
+        task.dueDate === today ||
+        task.startDate === today ||
+        (!task.dueDate && !task.startDate),
+    );
     return buildTimelineBuckets(todayTasks);
-  }, [db]);
+  }, [db, today]);
 
   const completionStats = useMemo(
     () => buildCompletionStats(db?.tasks ?? [], now, 30),
@@ -366,24 +393,26 @@ export function DesktopWidget() {
         type: "addTask",
         listId: DEFAULT_LIST_ID,
         title: trimmed,
-        myDay:
-          selectedCalDate === today
-            ? true
-            : selectedCalDate === tomorrow
-              ? tomorrow
-              : false,
         dueDate: selectedCalDate,
       });
       setDraft("");
       return;
     }
-    if (mode === "timeline" || mode === "quickadd") {
+    if (mode === "timeline") {
       sendAction({
         type: "addTask",
         listId: DEFAULT_LIST_ID,
         title: trimmed,
-        myDay: true,
         dueDate: today,
+      });
+      setDraft("");
+      return;
+    }
+    if (mode === "quickadd") {
+      sendAction({
+        type: "addTask",
+        listId: DEFAULT_LIST_ID,
+        title: trimmed,
       });
       setDraft("");
       return;
@@ -393,12 +422,7 @@ export function DesktopWidget() {
       type: "addTask",
       listId: targetListId,
       title: trimmed,
-      myDay:
-        view.type === "smart" && view.id === "tomorrow"
-          ? tomorrow
-          : view.type === "smart" && view.id === "myday",
       important: view.type === "smart" && view.id === "important",
-      dueDate: view.type === "smart" && view.id === "planned" ? today : undefined,
     });
     setDraft("");
   };
@@ -618,30 +642,23 @@ export function DesktopWidget() {
         data-tauri-drag-region={prefs.locked ? undefined : ""}
       >
         {mode === "list" ? (
-          <select
+          <GlassSelect
             className="widget-view-select"
-            aria-label={t("widget.selectList", undefined, locale)}
+            ariaLabel={t("widget.selectList", undefined, locale)}
             value={effectiveViewKey}
-            onChange={(e) => updatePrefs({ viewKey: e.target.value })}
-          >
-            <option value="smart:myday">
-              {t("view.myday", undefined, locale)}
-            </option>
-            <option value="smart:tomorrow">
-              {t("view.tomorrow", undefined, locale)}
-            </option>
-            <option value="smart:important">
-              {t("view.important", undefined, locale)}
-            </option>
-            <option value="smart:planned">
-              {t("view.planned", undefined, locale)}
-            </option>
-            {lists.map((list) => (
-              <option key={list.id} value={`list:${list.id}`}>
-                {displayListName(list, locale)}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => updatePrefs({ viewKey: value })}
+            options={[
+              { value: "smart:all", label: t("view.all", undefined, locale) },
+              {
+                value: "smart:important",
+                label: t("view.important", undefined, locale),
+              },
+              ...lists.map((list) => ({
+                value: `list:${list.id}`,
+                label: displayListName(list, locale),
+              })),
+            ]}
+          />
         ) : mode === "calendar" ? (
           <div
             className="widget-cal-title"

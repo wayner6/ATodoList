@@ -57,7 +57,7 @@ describe("Desktop widget settings normalization (#10)", () => {
 
     expect(normalized).toEqual({
       enabled: true,
-      viewKey: "smart:myday",
+      viewKey: "smart:all",
       displayMode: "list",
       pinMode: "normal",
       sizePreset: "custom",
@@ -139,7 +139,7 @@ describe("Desktop widget settings normalization (#10)", () => {
     });
     expect(withWidget.settings.desktopWidget).toEqual({
       enabled: true,
-      viewKey: "smart:tomorrow",
+      viewKey: "smart:all",
       displayMode: "calendar",
       pinMode: "bottom",
       sizePreset: "custom",

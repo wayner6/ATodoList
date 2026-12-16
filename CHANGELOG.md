@@ -5,6 +5,15 @@ All notable changes to **DoLaToDo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-16
+
+修复 Windows 安装程序默认图标问题，全面统一桌面端与移动端小组件逻辑至新版「待办 / 优先级」体系，并将悬浮小组件视觉升级为与主窗口一致的 macOS 毛玻璃风格（实时跟随画布氛围色、强调色、通透度、字体大小与列表密度）。
+
+### Changed & Fixed
+- **Windows 安装包图标修复**：为 Tauri NSIS 配置补齐 `installerIcon`，使 `DoLaToDo_*_x64-setup.exe` 安装程序文件本身同步显示哆啦铃铛新图标。
+- **全端小组件逻辑统一**：移除桌面端悬浮小组件与移动端小组件残留的「我的一天 / 明天 / 计划内」选项，默认迁移至新版「待办」视图（可选待办 / 优先级 / 自定义列表），安卓小组件文案与数据快照同步展示全部未完成待办。
+- **悬浮小组件 macOS 毛玻璃视觉与外观联动**：小组件实时同步主应用的画布氛围色、毛玻璃通透度、全局强调色、字体大小与列表密度；顶部视图下拉框替换为 `GlassSelect`，卡片、分段控件、开关与输入框全面对齐主界面风格。
+
 ## [0.6.0] - 2026-12-16
 
 重构极简侧边栏信息架构（待办 / 日历 / 优先级 + 底部已完成 / 回收站），新增 5 颗星优先级、30 天回收站、多选批量操作、本地备份中心，全面升级添加待办毛玻璃日历/时间弹窗与右键菜单，并修复安卓端输入法遮挡与斜滑误触问题。
