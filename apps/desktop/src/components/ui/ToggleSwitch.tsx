@@ -4,7 +4,7 @@ export function ToggleSwitch({
   checked,
   ariaLabel,
   onChange,
-  showText = true,
+  showText = false,
 }: {
   checked: boolean;
   ariaLabel: string;

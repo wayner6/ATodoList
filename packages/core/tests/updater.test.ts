@@ -240,7 +240,7 @@ describe("updater core", () => {
     const raw =
       "https://github.com/wayner6/ATodoList/releases/download/v0.5.0/ATodoList_0.5.0_x64-setup.exe";
     expect(resolveUpdateMirrorUrl(undefined)).toBe(DEFAULT_UPDATE_MIRROR_URL);
-    expect(resolveUpdateMirrorUrl("")).toBeUndefined();
+    expect(resolveUpdateMirrorUrl("")).toBe(DEFAULT_UPDATE_MIRROR_URL);
     expect(resolveUpdateMirrorUrl("direct")).toBeUndefined();
     expect(resolveUpdateMirrorUrl("https://custom.example/")).toBe(
       "https://custom.example/",

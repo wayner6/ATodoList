@@ -7,7 +7,7 @@
       "nav.ai": "AI & MCP",
       "nav.download": "Download",
       "nav.github": "GitHub",
-      "hero.title": "MacroHard Todo",
+      "hero.title": "ATodoList",
       "hero.subtitle":
         "Open-source, clean, and local-first — the natural next home for Microsoft To Do users.",
       "hero.downloadCta": "Download Free",
@@ -125,7 +125,7 @@
       "nav.ai": "AI 接入",
       "nav.download": "下载应用",
       "nav.github": "GitHub",
-      "hero.title": "MacroHard Todo",
+      "hero.title": "ATodoList",
       "hero.subtitle":
         "开源、简洁、安全的本地待办，Microsoft To Do 用户的下一站。",
       "hero.downloadCta": "立即下载",
@@ -311,8 +311,8 @@ todo add "Call Mom" --remind-in 30m`,
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.title =
       lang === "zh"
-        ? "MacroHard Todo — 本地优先的跨平台待办"
-        : "MacroHard Todo — Local-First To-Do App";
+        ? "ATodoList — 本地优先的跨平台待办"
+        : "ATodoList — Local-First To-Do App";
 
     const dict = I18N[lang];
     document.querySelectorAll("[data-i18n]").forEach((el) => {

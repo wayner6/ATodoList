@@ -55,8 +55,8 @@ pub fn crypto_decrypt(passphrase: String, payload: String) -> Result<String, Str
         .map_err(|e| format!("{}: {e}", msg("密文格式错误", "Invalid ciphertext format")))?;
     if raw.len() < 4 + SALT_LEN + NONCE_LEN || &raw[..4] != MAGIC {
         return Err(msg(
-            "不是 MacroHard Todo 的加密数据",
-            "Not valid MacroHard Todo encrypted data",
+            "不是 ATodoList 的加密数据",
+            "Not valid ATodoList encrypted data",
         )
         .into());
     }

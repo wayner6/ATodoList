@@ -5,7 +5,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { api } from "../../adapter/api";
 import { useI18n } from "../../hooks/useI18n";
 import {
-  DEFAULT_UPDATE_MIRROR_URL,
   resolveUpdateMirrorUrl,
   createLogger,
   formatLogError,
@@ -37,6 +36,7 @@ import { useAvatar } from "../../hooks/useAvatar";
 import { assetUrl } from "../../theme/themes";
 import { Modal } from "../dialogs/Modal";
 import { UpdateDialog } from "../dialogs/UpdateDialog";
+import { GlassSelect } from "../ui/GlassSelect";
 import { ToggleSwitch } from "../ui/ToggleSwitch";
 import {
   checkForDesktopUpdate,
@@ -248,7 +248,7 @@ const APP_BADGE_OPTIONS: readonly {
 const PURGE_DAY_PRESETS = [0, 7, 14, 30, 90, 180, 365] as const;
 const APP_VERSION =
   typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.1.0";
-const REPO_URL = "https://github.com/lei-ctyh/MacroHardTodo";
+const REPO_URL = "https://github.com/wayner6/ATodoList";
 const CHANGELOG_URL = `${REPO_URL}/blob/master/CHANGELOG.md`;
 const BUG_REPORT_URL = `${REPO_URL}/issues/new?template=bug_report.yml`;
 const FEATURE_REQUEST_URL = `${REPO_URL}/issues/new?template=feature_request.yml`;
@@ -804,33 +804,34 @@ export function SettingsPage() {
                   label={t("language.label")}
                   htmlFor="language-select"
                 >
-                  <select
+                  <GlassSelect
                     id="language-select"
-                    className="settings-select"
                     value={settings.language}
-                    onChange={(e) =>
+                    ariaLabel={t("language.label")}
+                    options={LANGUAGE_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: t(opt.labelKey),
+                    }))}
+                    onChange={(v) =>
                       updateSettings({
-                        language: e.target.value as LanguageSetting,
+                        language: v as LanguageSetting,
                       })
                     }
-                  >
-                    {LANGUAGE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {t(opt.labelKey)}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </SettingRow>
                 <SettingRow
                   label={t("weekStart.label")}
                   htmlFor="week-start-select"
                 >
-                  <select
+                  <GlassSelect
                     id="week-start-select"
-                    className="settings-select"
                     value={String(settings.weekStartsOn)}
-                    onChange={(e) => {
-                      const raw = e.target.value;
+                    ariaLabel={t("weekStart.label")}
+                    options={weekStartOptions.map((opt) => ({
+                      value: String(opt.value),
+                      label: opt.label,
+                    }))}
+                    onChange={(raw) => {
                       const next: WeekStartsOnSetting =
                         raw === "system"
                           ? "system"
@@ -840,13 +841,7 @@ export function SettingsPage() {
                             >);
                       updateSettings({ weekStartsOn: next });
                     }}
-                  >
-                    {weekStartOptions.map((opt) => (
-                      <option key={String(opt.value)} value={String(opt.value)}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </SettingRow>
               </SettingGroup>
 
@@ -911,22 +906,20 @@ export function SettingsPage() {
                   description={t("settings.startupViewHint")}
                   htmlFor="startup-view-select"
                 >
-                  <select
+                  <GlassSelect
                     id="startup-view-select"
-                    className="settings-select"
                     value={settings.startupView ?? "myday"}
-                    onChange={(e) =>
+                    ariaLabel={t("settings.startupView")}
+                    options={STARTUP_VIEW_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: t(opt.labelKey),
+                    }))}
+                    onChange={(v) =>
                       updateSettings({
-                        startupView: e.target.value as StartupViewMode,
+                        startupView: v as StartupViewMode,
                       })
                     }
-                  >
-                    {STARTUP_VIEW_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {t(opt.labelKey)}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </SettingRow>
                 <SettingToggleRow
                   label={t("settings.startMinimized")}
@@ -997,26 +990,21 @@ export function SettingsPage() {
                   label={t("settings.myDayRollover")}
                   htmlFor="myday-rollover-select"
                 >
-                  <select
+                  <GlassSelect
                     id="myday-rollover-select"
-                    className="settings-select"
                     value={settings.myDayRollover}
-                    onChange={(e) =>
+                    ariaLabel={t("settings.myDayRollover")}
+                    options={[
+                      { value: "off", label: t("settings.myDayRolloverOff") },
+                      { value: "prompt", label: t("settings.myDayRolloverPrompt") },
+                      { value: "auto", label: t("settings.myDayRolloverAuto") },
+                    ]}
+                    onChange={(v) =>
                       updateSettings({
-                        myDayRollover: e.target.value as MyDayRolloverMode,
+                        myDayRollover: v as MyDayRolloverMode,
                       })
                     }
-                  >
-                    <option value="off">
-                      {t("settings.myDayRolloverOff")}
-                    </option>
-                    <option value="prompt">
-                      {t("settings.myDayRolloverPrompt")}
-                    </option>
-                    <option value="auto">
-                      {t("settings.myDayRolloverAuto")}
-                    </option>
-                  </select>
+                  />
                 </SettingRow>
               </SettingGroup>
             </>
@@ -1038,63 +1026,63 @@ export function SettingsPage() {
                     label={t("widget.layer")}
                     htmlFor="widget-pin-select"
                   >
-                    <select
+                    <GlassSelect
                       id="widget-pin-select"
-                      className="settings-select"
                       value={widgetPrefs.pinMode}
-                      onChange={(e) =>
+                      ariaLabel={t("widget.layer")}
+                      options={[
+                        { value: "normal", label: t("widget.pinNormalShort") },
+                        { value: "top", label: t("widget.pinTopShort") },
+                        { value: "bottom", label: t("widget.pinBottomShort") },
+                      ]}
+                      onChange={(v) =>
                         updateWidgetPrefs({
-                          pinMode: e.target.value as DesktopWidgetPinMode,
+                          pinMode: v as DesktopWidgetPinMode,
                         })
                       }
-                    >
-                      <option value="normal">{t("widget.pinNormalShort")}</option>
-                      <option value="top">{t("widget.pinTopShort")}</option>
-                      <option value="bottom">{t("widget.pinBottomShort")}</option>
-                    </select>
+                    />
                   </SettingRow>
                   <SettingRow
                     label={t("widget.size")}
                     htmlFor="widget-size-select"
                   >
-                    <select
+                    <GlassSelect
                       id="widget-size-select"
-                      className="settings-select"
                       value={widgetPrefs.sizePreset}
-                      onChange={(e) =>
+                      ariaLabel={t("widget.size")}
+                      options={[
+                        { value: "compact", label: t("widget.sizeCompact") },
+                        { value: "standard", label: t("widget.sizeStandard") },
+                        { value: "large", label: t("widget.sizeLarge") },
+                        { value: "custom", label: t("widget.sizeCustom") },
+                      ]}
+                      onChange={(v) =>
                         updateWidgetPrefs({
-                          sizePreset: e.target
-                            .value as DesktopWidgetSizePreset,
+                          sizePreset: v as DesktopWidgetSizePreset,
                         })
                       }
-                    >
-                      <option value="compact">{t("widget.sizeCompact")}</option>
-                      <option value="standard">
-                        {t("widget.sizeStandard")}
-                      </option>
-                      <option value="large">{t("widget.sizeLarge")}</option>
-                      <option value="custom">{t("widget.sizeCustom")}</option>
-                    </select>
+                    />
                   </SettingRow>
                   <SettingRow
                     label={t("widget.theme")}
                     htmlFor="widget-theme-select"
                   >
-                    <select
+                    <GlassSelect
                       id="widget-theme-select"
-                      className="settings-select"
                       value={widgetPrefs.themeMode}
-                      onChange={(e) =>
+                      ariaLabel={t("widget.theme")}
+                      options={[
+                        { value: "follow", label: t("widget.themeFollow") },
+                        { value: "light", label: t("widget.themeLight") },
+                        { value: "dark", label: t("widget.themeDark") },
+                        { value: "night", label: t("widget.themeNight") },
+                      ]}
+                      onChange={(v) =>
                         updateWidgetPrefs({
-                          themeMode: e.target.value as DesktopWidgetThemeMode,
+                          themeMode: v as DesktopWidgetThemeMode,
                         })
                       }
-                    >
-                      <option value="follow">{t("widget.themeFollow")}</option>
-                      <option value="light">{t("widget.themeLight")}</option>
-                      <option value="dark">{t("widget.themeDark")}</option>
-                      <option value="night">{t("widget.themeNight")}</option>
-                    </select>
+                    />
                   </SettingRow>
                   <SettingToggleRow
                     label={t("widget.showCompleted")}
@@ -1129,22 +1117,20 @@ export function SettingsPage() {
                 label={t("notifications.badgeLabel")}
                 htmlFor="app-badge-select"
               >
-                <select
+                <GlassSelect
                   id="app-badge-select"
-                  className="settings-select"
                   value={settings.appBadgeMode}
-                  onChange={(e) =>
+                  ariaLabel={t("notifications.badgeLabel")}
+                  options={APP_BADGE_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: t(opt.labelKey),
+                  }))}
+                  onChange={(v) =>
                     updateSettings({
-                      appBadgeMode: e.target.value as AppBadgeMode,
+                      appBadgeMode: v as AppBadgeMode,
                     })
                   }
-                >
-                  {APP_BADGE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {t(opt.labelKey)}
-                    </option>
-                  ))}
-                </select>
+                />
               </SettingRow>
             </SettingGroup>
           ) : null}
@@ -1303,27 +1289,23 @@ export function SettingsPage() {
                   icon={<ClockIcon size={16} strokeWidth={1.5} />}
                   htmlFor="purge-days-select"
                 >
-                  <select
+                  <GlassSelect
                     id="purge-days-select"
-                    className="settings-select"
-                    value={settings.autoPurgeCompletedDays}
-                    onChange={(e) =>
+                    value={String(settings.autoPurgeCompletedDays)}
+                    ariaLabel={t("settings.autoPurge")}
+                    options={purgeOptions.map((days) => ({
+                      value: String(days),
+                      label:
+                        days === 0
+                          ? t("common.off")
+                          : t("settings.autoPurgeDays", { days }),
+                    }))}
+                    onChange={(v) =>
                       updateSettings({
-                        autoPurgeCompletedDays: Math.max(
-                          0,
-                          Number(e.target.value) || 0,
-                        ),
+                        autoPurgeCompletedDays: Math.max(0, Number(v) || 0),
                       })
                     }
-                  >
-                    {purgeOptions.map((days) => (
-                      <option key={days} value={days}>
-                        {days === 0
-                          ? t("common.off")
-                          : t("settings.autoPurgeDays", { days })}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </SettingRow>
 
                 {dataDirStatus.state === "ready" ? (
@@ -1418,66 +1400,6 @@ export function SettingsPage() {
                   checked={settings.autoCheckUpdates}
                   onChange={(v) => updateSettings({ autoCheckUpdates: v })}
                 />
-
-                <div
-                  className="settings-row"
-                  style={{
-                    flexDirection: "column",
-                    alignItems: "stretch",
-                    gap: 8,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 12,
-                    }}
-                  >
-                    <span className="settings-row-text">
-                      <span className="settings-row-title">
-                        {t("settings.updateMirror")}
-                      </span>
-                      <span className="settings-row-desc">
-                        {t("settings.updateMirrorDesc")}
-                      </span>
-                    </span>
-                    <div className="settings-pills" style={{ flexShrink: 0 }}>
-                      <button
-                        type="button"
-                        className={`settings-pill ${resolveUpdateMirrorUrl(settings.updateMirrorUrl) === DEFAULT_UPDATE_MIRROR_URL ? "active" : ""}`}
-                        onClick={() =>
-                          updateSettings({
-                            updateMirrorUrl: DEFAULT_UPDATE_MIRROR_URL,
-                          })
-                        }
-                      >
-                        {t("settings.updateMirrorProxy")}
-                      </button>
-                      <button
-                        type="button"
-                        className={`settings-pill ${!resolveUpdateMirrorUrl(settings.updateMirrorUrl) ? "active" : ""}`}
-                        onClick={() =>
-                          updateSettings({ updateMirrorUrl: "direct" })
-                        }
-                      >
-                        {t("settings.updateMirrorDirect")}
-                      </button>
-                    </div>
-                  </div>
-                  <input
-                    type="url"
-                    className="settings-input"
-                    value={resolveUpdateMirrorUrl(settings.updateMirrorUrl) ?? ""}
-                    placeholder={t("settings.updateMirrorPlaceholder")}
-                    onChange={(e) =>
-                      updateSettings({
-                        updateMirrorUrl: e.target.value.trim() || "direct",
-                      })
-                    }
-                  />
-                </div>
               </SettingGroup>
 
               <SettingGroup title={t("settings.group.links")}>

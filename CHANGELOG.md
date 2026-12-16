@@ -5,6 +5,15 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-16
+
+全面清理老仓库链接与旧品牌名、重做 macOS 毛玻璃风格分段控件与下拉菜单，并优化内置更新加速源自动兜底逻辑。
+
+### Changed
+- **全自动内置更新加速 + 失败兜底**：移除关于页的手动加速源配置项；下载安装包默认走内置 Cloudflare 加速源，若加速源异常则自动无缝回退 GitHub 官方直连。
+- **全面清理旧仓库链接与名称**：将桌面端关于页、移动端资料页、官网、Agent Bridge 与构建脚本中全部 `lei-ctyh/MacroHardTodo` 链接和 `MacroHard Todo` 展示名称统一替换为 `wayner6/ATodoList` 与 `ATodoList`（保留内部存储 Key 不变，无缝继承现有数据与密码）。
+- **macOS 毛玻璃风格设置控件重构**：重做设置页所有分段切换器（主题、通透度、字体大小、列表密度等）为内凹磨砂轨道 + 悬浮圆角滑块；将设置页全部 9 处原生 Windows 下拉框替换为自定义毛玻璃悬浮弹出菜单 `GlassSelect`。
+
 ## [0.5.0] - 2026-12-16
 
 正式更名为 **ATodoList**，Windows 支持静默覆盖更新并自动重启，内置专属更新加速源（免用户手动配置），修复字体大小调节无效与透明桌面小组件深色壁纸可读性问题。

@@ -107,7 +107,7 @@ const COMMANDS = new Set([
   "group",
 ]);
 
-const HELP_TEXT = `todo — maintain MacroHard Todo tasks through WebDAV.
+const HELP_TEXT = `todo — maintain ATodoList tasks through WebDAV.
 
 Usage: todo <command> [options]
 

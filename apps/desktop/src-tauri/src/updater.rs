@@ -91,7 +91,7 @@ fn build_http_client(
         .timeout(Duration::from_secs(timeout_secs))
         .redirect(policy)
         .user_agent(format!(
-            "MacroHardTodo/{} ({}; {})",
+            "ATodoList/{} ({}; {})",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH
@@ -331,6 +331,21 @@ pub async fn check_latest_release(mirror_url: Option<String>) -> Result<serde_js
     })
 }
 
+fn strip_mirror_prefix(raw: &str, mirror_url: Option<&str>) -> Option<String> {
+    let base = mirror_url?.trim();
+    if base.is_empty() {
+        return None;
+    }
+    let normalized = if base.ends_with('/') {
+        base.to_string()
+    } else {
+        format!("{base}/")
+    };
+    raw.strip_prefix(&normalized)
+        .filter(|rest| rest.starts_with("https://"))
+        .map(str::to_string)
+}
+
 #[tauri::command]
 pub async fn download_update_asset(
     app: AppHandle,
@@ -358,12 +373,33 @@ pub async fn download_update_asset(
     let tmp_path = updates_dir.join(format!("{safe_name}.part"));
 
     let client = build_http_client(300, mirror_host)?;
-    let mut resp = client.get(url).send().await.map_err(|e| {
-        format!(
-            "{}: {e}",
-            msg("下载安装包失败", "Failed to download update")
-        )
-    })?;
+    let primary_resp = client.get(url).send().await;
+    let mut resp = match primary_resp {
+        Ok(r) if r.status().is_success() => r,
+        primary_err => {
+            if let Some(direct_raw) =
+                strip_mirror_prefix(&req.download_url, req.mirror_url.as_deref())
+            {
+                let direct_url = validate_github_url(&direct_raw)?;
+                client.get(direct_url).send().await.map_err(|e| {
+                    format!(
+                        "{}: {e}",
+                        msg("下载安装包失败", "Failed to download update")
+                    )
+                })?
+            } else {
+                match primary_err {
+                    Ok(r) => r,
+                    Err(e) => {
+                        return Err(format!(
+                            "{}: {e}",
+                            msg("下载安装包失败", "Failed to download update")
+                        ));
+                    }
+                }
+            }
+        }
+    };
 
     if !resp.status().is_success() {
         return Err(format!(
@@ -544,14 +580,14 @@ mod tests {
     #[test]
     fn validates_github_download_urls_only() {
         assert!(validate_github_url(
-            "https://github.com/lei-ctyh/MacroHardTodo/releases/download/v0.3.0/app.exe"
+            "https://github.com/wayner6/ATodoList/releases/download/v0.5.0/app.exe"
         )
         .is_ok());
         assert!(validate_github_url(
             "https://objects.githubusercontent.com/github-production-release-asset/123"
         )
         .is_ok());
-        assert!(validate_github_url("http://github.com/lei-ctyh/MacroHardTodo").is_err());
+        assert!(validate_github_url("http://github.com/wayner6/ATodoList").is_err());
         assert!(validate_github_url("https://evil.example.com/app.exe").is_err());
         assert!(validate_github_url("not-a-url").is_err());
     }

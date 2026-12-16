@@ -1,12 +1,12 @@
 # macrohard-todo-mcp
 
-MCP server (`macrohard-todo-mcp` / `todo-mcp`) and CLI (`todo`) for [**MacroHard Todo**](https://github.com/lei-ctyh/MacroHardTodo) — an open-source, local-first alternative to Microsoft To Do.
+MCP server (`macrohard-todo-mcp` / `todo-mcp`) and CLI (`todo`) for [**ATodoList**](https://github.com/wayner6/ATodoList) — an open-source, local-first alternative to Microsoft To Do.
 
-Let **Claude Code**, **Cursor**, **Claude Desktop**, or cloud AI agents read and maintain your tasks over **WebDAV** (`data.json`), syncing seamlessly with the MacroHard Todo desktop and mobile apps using entity-level last-writer-wins merge and `If-Match` conflict retry.
+Let **Claude Code**, **Cursor**, **Claude Desktop**, or cloud AI agents read and maintain your tasks over **WebDAV** (`data.json`), syncing seamlessly with the ATodoList desktop and mobile apps using entity-level last-writer-wins merge and `If-Match` conflict retry.
 
 ## Prerequisites
 
-1. Enable **Settings → WebDAV Multi-Device Sync** in MacroHard Todo (desktop or mobile) and sync once so `MacroHardTodo/data.json` exists on your WebDAV server (Jianguoyun, Nextcloud, Synology NAS, etc.).
+1. Enable **Settings → WebDAV Multi-Device Sync** in ATodoList (desktop or mobile) and sync once so `MacroHardTodo/data.json` exists on your WebDAV server (Jianguoyun, Nextcloud, Synology NAS, etc.).
 2. Node.js 20 or higher.
 
 ## Quick Start: MCP Server (Claude Code / Cursor)
@@ -82,7 +82,7 @@ todo --help
 
 ## Documentation & Source
 
-- Beginner onboarding guide: [docs/ai-setup.md](https://github.com/lei-ctyh/MacroHardTodo/blob/master/docs/ai-setup.md) ([简体中文](https://github.com/lei-ctyh/MacroHardTodo/blob/master/docs/ai-setup.zh-CN.md))
-- Full MCP & CLI reference (all 15 tools, confirmation policies, error codes): [docs/mcp-setup.md](https://github.com/lei-ctyh/MacroHardTodo/blob/master/docs/mcp-setup.md) ([简体中文](https://github.com/lei-ctyh/MacroHardTodo/blob/master/docs/mcp-setup.zh-CN.md))
-- Desktop & Mobile downloads: [GitHub Releases](https://github.com/lei-ctyh/MacroHardTodo/releases)
+- Beginner onboarding guide: [docs/ai-setup.md](https://github.com/wayner6/ATodoList/blob/master/docs/ai-setup.md) ([简体中文](https://github.com/wayner6/ATodoList/blob/master/docs/ai-setup.zh-CN.md))
+- Full MCP & CLI reference (all 15 tools, confirmation policies, error codes): [docs/mcp-setup.md](https://github.com/wayner6/ATodoList/blob/master/docs/mcp-setup.md) ([简体中文](https://github.com/wayner6/ATodoList/blob/master/docs/mcp-setup.zh-CN.md))
+- Desktop & Mobile downloads: [GitHub Releases](https://github.com/wayner6/ATodoList/releases)
 - License: MIT

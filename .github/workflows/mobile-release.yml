@@ -100,9 +100,9 @@ jobs:
           echo "Packaging: $APP"
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -r MacroHardTodo-release-unsigned.ipa Payload
+          zip -r ATodoList-release-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: macrohard-todo-ios-release
-          path: apps/mobile/ios/MacroHardTodo-release-unsigned.ipa
+          path: apps/mobile/ios/ATodoList-release-unsigned.ipa
           if-no-files-found: error

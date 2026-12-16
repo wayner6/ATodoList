@@ -8,11 +8,11 @@ export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_UPDATE_MIRROR_URL =
   "https://atodolist-update.wayne3602.workers.dev/";
 
-/** 解析实际生效的镜像前缀：`undefined` 默认使用内置加速源，`"direct"` 或 `""` 表示直连 */
+/** 解析实际生效的镜像前缀：默认及留空均使用内置加速源，仅 `"direct"` 表示强制直连 */
 export function resolveUpdateMirrorUrl(setting?: string): string | undefined {
-  if (setting === undefined) return DEFAULT_UPDATE_MIRROR_URL;
-  const trimmed = setting.trim();
-  if (!trimmed || trimmed === "direct") return undefined;
+  const trimmed = (setting ?? "").trim();
+  if (!trimmed) return DEFAULT_UPDATE_MIRROR_URL;
+  if (trimmed === "direct") return undefined;
   return trimmed;
 }
 
