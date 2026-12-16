@@ -3,9 +3,9 @@ import type { ExpoConfig } from "expo/config";
 const APP_GROUP = "group.com.macrohardtodo.app";
 
 const config: ExpoConfig = {
-  name: "MacroHard Todo",
+  name: "ATodoList",
   slug: "macrohard-todo",
-  version: "0.4.5",
+  version: "0.5.0",
   orientation: "portrait",
   scheme: "macrohardtodo",
   userInterfaceStyle: "automatic",
@@ -51,8 +51,8 @@ const config: ExpoConfig = {
     [
       "expo-image-picker",
       {
-        photosPermission: "允许 MacroHard Todo 访问相册以更换头像、自定义背景或添加任务附件",
-        cameraPermission: "允许 MacroHard Todo 使用相机拍摄任务附件照片",
+        photosPermission: "允许 ATodoList 访问相册以更换头像、自定义背景或添加任务附件",
+        cameraPermission: "允许 ATodoList 使用相机拍摄任务附件照片",
       },
     ],
     "expo-document-picker",

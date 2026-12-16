@@ -976,12 +976,12 @@ export function profileDisplay(
   if ("settings" in source && "shared" in source) {
     const p = resolveProfile(source);
     return {
-      name: p.name?.trim() || "MacroHard Todo",
+      name: p.name?.trim() || "ATodoList",
       subtitle:
         p.subtitle?.trim() || source.settings.webdavUser?.trim() || undefined,
     };
   }
-  const name = source.profileName?.trim() || "MacroHard Todo";
+  const name = source.profileName?.trim() || "ATodoList";
   const subtitle =
     source.profileSubtitle?.trim() ||
     source.webdavUser?.trim() ||

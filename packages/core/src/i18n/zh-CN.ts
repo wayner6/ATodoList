@@ -498,7 +498,7 @@ export const zhCN = {
   "updater.downloadPackage": "下载安装包",
   "updater.downloading": "正在下载… {percent}%",
   "updater.verifying": "正在校验 SHA-256…",
-  "updater.installerLaunched": "SHA-256 校验通过，已启动安装向导。",
+  "updater.installerLaunched": "SHA-256 校验通过，正在静默更新并自动重启 ATodoList…",
   "updater.packageRevealed": "SHA-256 校验通过，已在文件管理器中定位安装包。",
   "updater.openRelease": "在 GitHub 打开",
   "updater.skipVersion": "跳过此版本",

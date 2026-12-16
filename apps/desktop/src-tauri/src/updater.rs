@@ -267,33 +267,53 @@ pub fn get_runtime_platform() -> RuntimePlatformInfo {
 #[tauri::command]
 pub async fn check_latest_release(mirror_url: Option<String>) -> Result<serde_json::Value, String> {
     let mirror_host = extract_mirror_host(mirror_url.as_deref())?;
-    let target_url = match mirror_url
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        Some(base) => {
-            let normalized = if base.ends_with('/') {
-                base.to_string()
-            } else {
-                format!("{base}/")
-            };
-            format!("{normalized}{LATEST_RELEASE_URL}")
-        }
-        None => LATEST_RELEASE_URL.to_string(),
-    };
     let client = build_http_client(15, mirror_host)?;
-    let resp = client
-        .get(&target_url)
+
+    // 优先直连 GitHub API（避免边缘节点共享 IP 触发 60次/小时限流），失败时自动回退到加速源
+    let direct_attempt = client
+        .get(LATEST_RELEASE_URL)
         .header("Accept", "application/vnd.github+json")
         .send()
-        .await
-        .map_err(|e| {
-            format!(
-                "{}: {e}",
-                msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
-            )
-        })?;
+        .await;
+
+    let resp = match direct_attempt {
+        Ok(r) if r.status().is_success() => r,
+        direct_err => {
+            if let Some(base) = mirror_url
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                let normalized = if base.ends_with('/') {
+                    base.to_string()
+                } else {
+                    format!("{base}/")
+                };
+                let fallback_url = format!("{normalized}{LATEST_RELEASE_URL}");
+                client
+                    .get(&fallback_url)
+                    .header("Accept", "application/vnd.github+json")
+                    .send()
+                    .await
+                    .map_err(|e| {
+                        format!(
+                            "{}: {e}",
+                            msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
+                        )
+                    })?
+            } else {
+                match direct_err {
+                    Ok(r) => r,
+                    Err(e) => {
+                        return Err(format!(
+                            "{}: {e}",
+                            msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
+                        ));
+                    }
+                }
+            }
+        }
+    };
 
     if !resp.status().is_success() {
         return Err(format!(
@@ -472,15 +492,37 @@ pub async fn download_update_asset(
     let mut launched = false;
     #[cfg(target_os = "windows")]
     if req.launch_installer && verified && safe_name.to_ascii_lowercase().ends_with(".exe") {
-        std::process::Command::new(&dest_path)
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let current_exe = std::env::current_exe().ok();
+        let installer_str = dest_path.to_string_lossy().replace('"', "\"\"");
+        let cmd_script = match current_exe {
+            Some(exe) => {
+                let exe_str = exe.to_string_lossy().replace('"', "\"\"");
+                format!(
+                    "timeout /t 2 /nobreak >nul & start \"\" /wait \"{installer_str}\" /S & start \"\" \"{exe_str}\""
+                )
+            }
+            None => {
+                format!("timeout /t 2 /nobreak >nul & start \"\" /wait \"{installer_str}\" /S")
+            }
+        };
+        std::process::Command::new("cmd.exe")
+            .args(["/C", &cmd_script])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| {
                 format!(
                     "{}: {e}",
-                    msg("启动安装向导失败", "Failed to launch installer")
+                    msg("启动静默更新失败", "Failed to launch silent updater")
                 )
             })?;
         launched = true;
+        let app_handle = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(450));
+            app_handle.exit(0);
+        });
     }
 
     if !launched {

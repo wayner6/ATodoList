@@ -110,7 +110,7 @@ jobs:
 
           RELEASE_ID=$(gh api -X POST "repos/${{ github.repository }}/releases" \
             -f tag_name="${TAG}" \
-            -f name="MacroHard Todo ${TAG}" \
+            -f name="ATodoList ${TAG}" \
             -F draft=true \
             -F prerelease="${PRERELEASE}" \
             -F body=@release-body.md \
@@ -197,8 +197,8 @@ jobs:
           curl -fsSL -o appimagetool-x86_64.AppImage \
             "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x appimagetool-x86_64.AppImage
-          OUT="MacroHard.Todo_${VER}_amd64.AppImage"
-          UPD_INFO="gh-releases-zsync|${{ github.repository_owner }}|ATodoList|latest|MacroHard.Todo_*_amd64.AppImage.zsync"
+          OUT="ATodoList_${VER}_amd64.AppImage"
+          UPD_INFO="gh-releases-zsync|${{ github.repository_owner }}|ATodoList|latest|ATodoList_*_amd64.AppImage.zsync"
           ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run \
             -u "${UPD_INFO}" "${APPDIR}" "${OUT}"
           test -f "${OUT}"
@@ -218,7 +218,7 @@ jobs:
           $ver = "${{ needs.create-release.outputs.version }}"
           $tag = "${{ needs.create-release.outputs.tag }}"
           $exe = "apps/desktop/src-tauri/target/release/macrohard-todo.exe"
-          $zip = "MacroHard-Todo_${ver}_windows_x64_portable.zip"
+          $zip = "ATodoList_${ver}_windows_x64_portable.zip"
           Compress-Archive -Path $exe -DestinationPath $zip -Force
           gh release upload $tag $zip -R "${{ github.repository }}" --clobber
 
@@ -264,7 +264,7 @@ jobs:
         run: |
           VER="${{ needs.create-release.outputs.version }}"
           TAG="${{ needs.create-release.outputs.tag }}"
-          OUT="MacroHard-Todo_${VER}_android.apk"
+          OUT="ATodoList_${VER}_android.apk"
           cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk "${OUT}"
           gh release upload "${TAG}" "${OUT}" -R "${{ github.repository }}" --clobber
 
@@ -316,7 +316,7 @@ jobs:
         run: |
           VER="${{ needs.create-release.outputs.version }}"
           TAG="${{ needs.create-release.outputs.tag }}"
-          OUT="MacroHard-Todo_${VER}_ios_unsigned.ipa"
+          OUT="ATodoList_${VER}_ios_unsigned.ipa"
           APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
           if [ -z "$APP" ]; then
             echo "No .app found; build products:"
@@ -377,6 +377,7 @@ jobs:
   checksums:
     name: Generate SHA256SUMS
     needs: [create-release, build, mobile-android, mobile-ios]
+    if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Download assets and upload SHA256SUMS.txt

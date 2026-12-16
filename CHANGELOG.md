@@ -5,6 +5,19 @@ All notable changes to **MacroHard Todo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-16
+
+正式更名为 **ATodoList**，Windows 支持静默覆盖更新并自动重启，内置专属更新加速源（免用户手动配置），修复字体大小调节无效与透明桌面小组件深色壁纸可读性问题。
+
+### Added
+- **正式更名为 ATodoList**：桌面端窗口标题、标题栏、托盘、安装包名称、手机端应用名与关于页全面统一为 `ATodoList`（底层数据存储 ID 保持不变，现有数据无缝保留）。
+- **Windows 一键静默覆盖更新并自动重启**：下载并校验 `SHA256SUMS.txt` 后，自动静默覆盖安装（`/S`）、退出旧进程并在更新完成后自动重启新版，无需手动卸载或点击安装向导；同时优化 GitHub Actions 发布流程，确保每次发版均自动生成校验文件并公开。
+- **内置专属更新加速源（开箱即用）**：默认接入 `https://atodolist-update.wayne3602.workers.dev/` 加速下载安装包，检查更新优先直连 GitHub API 并在失败时自动回退镜像，普通用户无需任何配置。
+- **桌面小组件一键明暗文字反色**：在桌面小组件顶栏新增 ☀️/🌙 一键切换按钮，并为透明模式增强文字描边/光晕对比度，解决 0 透明度下深色壁纸看不清的问题。
+
+### Fixed
+- **修复桌面端字体大小调节不生效**：修正 `styles-frosted.css` 中 `.task-title`、`.settings-row-title`、`.settings-row-desc` 等选择器类名，切换「小 / 标准 / 大」字号立即全局生效。
+
 ## [0.4.5] - 2026-12-16
 
 全端支持改动后立即自动同步，桌面端新增快速添加属性栏并修复建议面板对齐，手机端全面优化默认启动页、设置入口、类别排序与毛玻璃卡片滑动体验，并新增国内更新加速源设置。

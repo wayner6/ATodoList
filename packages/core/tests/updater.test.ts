@@ -3,6 +3,7 @@ import {
   AUTO_UPDATE_CHECK_INTERVAL_MS,
   DEFAULT_UPDATE_MIRROR_URL,
   applyUpdateMirror,
+  resolveUpdateMirrorUrl,
   compareSemver,
   extractReleaseNotes,
   formatAssetSize,
@@ -237,9 +238,16 @@ describe("updater core", () => {
 
   it("applies HTTPS update mirror prefixes and ignores empty or non-HTTPS values", () => {
     const raw =
-      "https://github.com/wayner6/ATodoList/releases/download/v0.4.5/MacroHard.Todo_0.4.5_x64-setup.exe";
+      "https://github.com/wayner6/ATodoList/releases/download/v0.5.0/ATodoList_0.5.0_x64-setup.exe";
+    expect(resolveUpdateMirrorUrl(undefined)).toBe(DEFAULT_UPDATE_MIRROR_URL);
+    expect(resolveUpdateMirrorUrl("")).toBeUndefined();
+    expect(resolveUpdateMirrorUrl("direct")).toBeUndefined();
+    expect(resolveUpdateMirrorUrl("https://custom.example/")).toBe(
+      "https://custom.example/",
+    );
     expect(applyUpdateMirror(raw, undefined)).toBe(raw);
     expect(applyUpdateMirror(raw, "")).toBe(raw);
+    expect(applyUpdateMirror(raw, "direct")).toBe(raw);
     expect(applyUpdateMirror(raw, "http://insecure.example/")).toBe(raw);
     expect(applyUpdateMirror(raw, "https://gh-proxy.com")).toBe(
       `https://gh-proxy.com/${raw}`,

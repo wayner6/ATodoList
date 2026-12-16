@@ -500,7 +500,7 @@ export const en: MessageDictionary = {
   "updater.downloadPackage": "Download Package",
   "updater.downloading": "Downloading… {percent}%",
   "updater.verifying": "Verifying SHA-256…",
-  "updater.installerLaunched": "SHA-256 verified. Installer launched.",
+  "updater.installerLaunched": "SHA-256 verified. Installing silently and restarting ATodoList…",
   "updater.packageRevealed": "SHA-256 verified. Package revealed in file manager.",
   "updater.openRelease": "Open on GitHub",
   "updater.skipVersion": "Skip this version",

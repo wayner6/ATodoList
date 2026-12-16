@@ -48,6 +48,7 @@ import {
 } from "lucide-react-native";
 import {
   DEFAULT_UPDATE_MIRROR_URL,
+  resolveUpdateMirrorUrl,
   appBadgeModeLabel,
   createLogger,
   formatLogError,
@@ -315,8 +316,8 @@ export default function SettingsScreen() {
   const handleShareAppInfo = async () => {
     try {
       await Share.share({
-        title: "MacroHard Todo",
-        message: `MacroHard Todo v${APP_VERSION}\nDevice: ${db.deviceId}`,
+        title: "ATodoList",
+        message: `ATodoList v${APP_VERSION}\nDevice: ${db.deviceId}`,
       });
     } catch {
       // User dismissed share sheet
@@ -328,7 +329,8 @@ export default function SettingsScreen() {
     setCheckingUpdate(true);
     setUpdateStatus(null);
     try {
-      const res = await checkForMobileUpdate(settings.updateMirrorUrl);
+      const mirrorUrl = resolveUpdateMirrorUrl(settings.updateMirrorUrl);
+      const res = await checkForMobileUpdate(mirrorUrl);
       updateSettings({ lastUpdateCheckAt: Date.now() });
       if (res.hasUpdate) {
         setUpdateStatus({
@@ -337,7 +339,7 @@ export default function SettingsScreen() {
         });
         showMobileUpdateAlert(res, {
           t,
-          mirrorUrl: settings.updateMirrorUrl,
+          mirrorUrl,
           onSkip: (version) =>
             updateSettings({ skippedUpdateVersion: version }),
         });
@@ -1143,7 +1145,7 @@ export default function SettingsScreen() {
             <Image source={APP_LOGO} style={styles.aboutLogo} resizeMode="cover" />
             <View style={{ flex: 1 }}>
               <Text style={[styles.aboutName, { color: palette.text }]}>
-                MacroHard Todo
+                ATodoList
               </Text>
               <Text style={[styles.aboutSub, { color: palette.textSecondary }]}>
                 {t("settings.aboutVersion", { version: APP_VERSION })}
@@ -1228,31 +1230,8 @@ export default function SettingsScreen() {
                 style={[
                   styles.aboutChip,
                   {
-                    backgroundColor: !(settings.updateMirrorUrl ?? "").trim()
-                      ? palette.accent
-                      : palette.bgGrouped,
-                  },
-                ]}
-                onPress={() => updateSettings({ updateMirrorUrl: "" })}
-              >
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: "600",
-                    color: !(settings.updateMirrorUrl ?? "").trim()
-                      ? "#ffffff"
-                      : palette.text,
-                  }}
-                >
-                  {t("settings.updateMirrorDirect")}
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.aboutChip,
-                  {
                     backgroundColor:
-                      (settings.updateMirrorUrl ?? "").trim() ===
+                      resolveUpdateMirrorUrl(settings.updateMirrorUrl) ===
                       DEFAULT_UPDATE_MIRROR_URL
                         ? palette.accent
                         : palette.bgGrouped,
@@ -1267,13 +1246,38 @@ export default function SettingsScreen() {
                     fontSize: 13,
                     fontWeight: "600",
                     color:
-                      (settings.updateMirrorUrl ?? "").trim() ===
+                      resolveUpdateMirrorUrl(settings.updateMirrorUrl) ===
                       DEFAULT_UPDATE_MIRROR_URL
                         ? "#ffffff"
                         : palette.text,
                   }}
                 >
                   {t("settings.updateMirrorProxy")}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.aboutChip,
+                  {
+                    backgroundColor: !resolveUpdateMirrorUrl(
+                      settings.updateMirrorUrl,
+                    )
+                      ? palette.accent
+                      : palette.bgGrouped,
+                  },
+                ]}
+                onPress={() => updateSettings({ updateMirrorUrl: "direct" })}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "600",
+                    color: !resolveUpdateMirrorUrl(settings.updateMirrorUrl)
+                      ? "#ffffff"
+                      : palette.text,
+                  }}
+                >
+                  {t("settings.updateMirrorDirect")}
                 </Text>
               </Pressable>
             </View>
@@ -1288,8 +1292,10 @@ export default function SettingsScreen() {
                 color: palette.text,
                 backgroundColor: palette.bgGrouped,
               }}
-              value={settings.updateMirrorUrl ?? ""}
-              onChangeText={(v) => updateSettings({ updateMirrorUrl: v })}
+              value={resolveUpdateMirrorUrl(settings.updateMirrorUrl) ?? ""}
+              onChangeText={(v) =>
+                updateSettings({ updateMirrorUrl: v.trim() || "direct" })
+              }
               placeholder={t("settings.updateMirrorPlaceholder")}
               placeholderTextColor={palette.textMuted}
               autoCapitalize="none"

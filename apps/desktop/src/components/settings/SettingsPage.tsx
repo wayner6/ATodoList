@@ -6,6 +6,7 @@ import { api } from "../../adapter/api";
 import { useI18n } from "../../hooks/useI18n";
 import {
   DEFAULT_UPDATE_MIRROR_URL,
+  resolveUpdateMirrorUrl,
   createLogger,
   formatLogError,
   getAgentBridgeReadiness,
@@ -428,7 +429,9 @@ export function SettingsPage() {
     setUpdateChecking(true);
     setUpdateStatus(null);
     try {
-      const res = await checkForDesktopUpdate(settings.updateMirrorUrl);
+      const res = await checkForDesktopUpdate(
+        resolveUpdateMirrorUrl(settings.updateMirrorUrl),
+      );
       updateSettings({ lastUpdateCheckAt: Date.now() });
       if (res.hasUpdate) {
         setUpdateInfo(res);
@@ -465,7 +468,7 @@ export function SettingsPage() {
   const copyAppInfo = async () => {
     try {
       await navigator.clipboard.writeText(
-        `MacroHard Todo v${APP_VERSION}\nDevice: ${db.deviceId}`,
+        `ATodoList v${APP_VERSION}\nDevice: ${db.deviceId}`,
       );
       setCopiedAbout(true);
       setTimeout(() => setCopiedAbout(false), 1800);
@@ -1370,7 +1373,7 @@ export function SettingsPage() {
                     <img src={assetUrl("logo.png")} alt="" />
                   </div>
                   <div className="settings-about-heading">
-                    <div className="settings-about-name">MacroHard Todo</div>
+                    <div className="settings-about-name">ATodoList</div>
                     <div className="settings-about-sub">
                       {t("settings.aboutVersion", { version: APP_VERSION })}
                     </div>
@@ -1443,14 +1446,7 @@ export function SettingsPage() {
                     <div className="settings-pills" style={{ flexShrink: 0 }}>
                       <button
                         type="button"
-                        className={`settings-pill ${!(settings.updateMirrorUrl ?? "").trim() ? "active" : ""}`}
-                        onClick={() => updateSettings({ updateMirrorUrl: "" })}
-                      >
-                        {t("settings.updateMirrorDirect")}
-                      </button>
-                      <button
-                        type="button"
-                        className={`settings-pill ${(settings.updateMirrorUrl ?? "").trim() === DEFAULT_UPDATE_MIRROR_URL ? "active" : ""}`}
+                        className={`settings-pill ${resolveUpdateMirrorUrl(settings.updateMirrorUrl) === DEFAULT_UPDATE_MIRROR_URL ? "active" : ""}`}
                         onClick={() =>
                           updateSettings({
                             updateMirrorUrl: DEFAULT_UPDATE_MIRROR_URL,
@@ -1459,15 +1455,26 @@ export function SettingsPage() {
                       >
                         {t("settings.updateMirrorProxy")}
                       </button>
+                      <button
+                        type="button"
+                        className={`settings-pill ${!resolveUpdateMirrorUrl(settings.updateMirrorUrl) ? "active" : ""}`}
+                        onClick={() =>
+                          updateSettings({ updateMirrorUrl: "direct" })
+                        }
+                      >
+                        {t("settings.updateMirrorDirect")}
+                      </button>
                     </div>
                   </div>
                   <input
                     type="url"
                     className="settings-input"
-                    value={settings.updateMirrorUrl ?? ""}
+                    value={resolveUpdateMirrorUrl(settings.updateMirrorUrl) ?? ""}
                     placeholder={t("settings.updateMirrorPlaceholder")}
                     onChange={(e) =>
-                      updateSettings({ updateMirrorUrl: e.target.value })
+                      updateSettings({
+                        updateMirrorUrl: e.target.value.trim() || "direct",
+                      })
                     }
                   />
                 </div>
@@ -1670,7 +1677,7 @@ export function SettingsPage() {
                 type="text"
                 autoFocus
                 value={nameDraft}
-                placeholder="MacroHard Todo"
+                placeholder="ATodoList"
                 onChange={(e) => setNameDraft(e.target.value)}
               />
             </div>

@@ -9,6 +9,7 @@ import {
   createLogger,
   formatLogError,
   isVersionSkipped,
+  resolveUpdateMirrorUrl,
   shouldAutoCheckUpdate,
 } from "@macrohard-todo/core";
 import { applyMobileSystemLocale, useI18n } from "../src/hooks/useI18n";
@@ -70,7 +71,8 @@ export default function RootLayout() {
     const timer = setTimeout(() => {
       const st = useMobileStore.getState();
       if (!shouldAutoCheckUpdate(st.db.settings)) return;
-      void checkForMobileUpdate(st.db.settings.updateMirrorUrl)
+      const mirrorUrl = resolveUpdateMirrorUrl(st.db.settings.updateMirrorUrl);
+      void checkForMobileUpdate(mirrorUrl)
         .then((res) => {
           if (!alive) return;
           const latestState = useMobileStore.getState();
@@ -81,7 +83,9 @@ export default function RootLayout() {
           ) {
             showMobileUpdateAlert(res, {
               t,
-              mirrorUrl: latestState.db.settings.updateMirrorUrl,
+              mirrorUrl: resolveUpdateMirrorUrl(
+                latestState.db.settings.updateMirrorUrl,
+              ),
               onSkip: (version) =>
                 useMobileStore
                   .getState()

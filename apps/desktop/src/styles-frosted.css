@@ -1074,22 +1074,29 @@ body {
 }
 
 /* 4. Font Size Scaling */
-:root[data-font-size="small"] body { font-size: 13px; }
-:root[data-font-size="small"] .main-title { font-size: 25px; }
+:root[data-font-size="small"] body { font-size: 12.5px; }
+:root[data-font-size="small"] .main-title { font-size: 23px; }
 :root[data-font-size="small"] .nav-item,
-:root[data-font-size="small"] .task-row .row-title,
+:root[data-font-size="small"] .task-row .task-title,
 :root[data-font-size="small"] .quick-add-trigger,
 :root[data-font-size="small"] .quick-add input,
-:root[data-font-size="small"] .settings-row-label { font-size: 13px; }
+:root[data-font-size="small"] .settings-row-title,
+:root[data-font-size="small"] .settings-nav-item { font-size: 12.5px; }
+:root[data-font-size="small"] .task-meta,
+:root[data-font-size="small"] .settings-row-desc { font-size: 11px; }
+:root[data-font-size="small"] .detail-title { font-size: 14.5px; }
 
-:root[data-font-size="large"] body { font-size: 15.5px; }
-:root[data-font-size="large"] .main-title { font-size: 31px; }
+:root[data-font-size="large"] body { font-size: 16px; }
+:root[data-font-size="large"] .main-title { font-size: 32px; }
 :root[data-font-size="large"] .nav-item,
-:root[data-font-size="large"] .task-row .row-title,
+:root[data-font-size="large"] .task-row .task-title,
 :root[data-font-size="large"] .quick-add-trigger,
 :root[data-font-size="large"] .quick-add input,
-:root[data-font-size="large"] .settings-row-label { font-size: 15.5px; }
-:root[data-font-size="large"] .detail-title { font-size: 17.5px; }
+:root[data-font-size="large"] .settings-row-title,
+:root[data-font-size="large"] .settings-nav-item { font-size: 16px; }
+:root[data-font-size="large"] .task-meta,
+:root[data-font-size="large"] .settings-row-desc { font-size: 13.5px; }
+:root[data-font-size="large"] .detail-title { font-size: 18.5px; }
 
 /* 5. List & Card Density */
 :root[data-density="compact"] .task-row {

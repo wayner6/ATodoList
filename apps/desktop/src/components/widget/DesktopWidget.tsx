@@ -49,6 +49,7 @@ import {
   type MessageKey,
   type Task,
 } from "@macrohard-todo/core";
+import { Moon } from "lucide-react";
 import { api } from "../../adapter/api";
 import {
   CalendarDaysIcon,
@@ -67,6 +68,7 @@ import {
   SlidersIcon,
   StarFilledIcon,
   StarOutlineIcon,
+  SunIcon,
   UnlockIcon,
   QuickAddIcon,
 } from "../ui/icons";
@@ -684,6 +686,27 @@ export function DesktopWidget() {
               )}
             </button>
           ) : null}
+          <button
+            type="button"
+            className="widget-icon-btn"
+            title={
+              resolvedTheme === "dark"
+                ? t("widget.themeLight", undefined, locale)
+                : t("widget.themeDark", undefined, locale)
+            }
+            aria-label={t("widget.theme", undefined, locale)}
+            onClick={() =>
+              updatePrefs({
+                themeMode: resolvedTheme === "dark" ? "light" : "dark",
+              })
+            }
+          >
+            {resolvedTheme === "dark" ? (
+              <SunIcon size={14} />
+            ) : (
+              <Moon size={14} />
+            )}
+          </button>
           <button
             type="button"
             className={`widget-icon-btn ${settingsOpen ? "active" : ""}`}

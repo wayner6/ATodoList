@@ -27,16 +27,30 @@ export async function checkForMobileUpdate(
 ): Promise<MobileUpdateCheckResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": `ATodoList/${MOBILE_APP_VERSION} (${Platform.OS})`,
+  };
   try {
-    const resp = await fetch(
-      applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
-      {
-      signal: controller.signal,
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": `MacroHardTodo/${MOBILE_APP_VERSION} (${Platform.OS})`,
-      },
-    });
+    let resp: Response;
+    try {
+      resp = await fetch(GITHUB_LATEST_RELEASE_API, {
+        signal: controller.signal,
+        headers,
+      });
+      if (!resp.ok && mirrorUrl) {
+        resp = await fetch(
+          applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
+          { signal: controller.signal, headers },
+        );
+      }
+    } catch (directErr) {
+      if (!mirrorUrl) throw directErr;
+      resp = await fetch(
+        applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
+        { signal: controller.signal, headers },
+      );
+    }
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status}`);
     }

@@ -55,7 +55,7 @@ export function TitleBar() {
           draggable={false}
         />
         <span className="custom-titlebar-title" data-tauri-drag-region>
-          MacroHard Todo
+          ATodoList
         </span>
       </div>
 

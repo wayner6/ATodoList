@@ -5,6 +5,7 @@ import {
   applyUpdateMirror,
   extractReleaseNotes,
   formatAssetSize,
+  resolveUpdateMirrorUrl,
 } from "@macrohard-todo/core";
 import { api } from "../../adapter/api";
 import { useI18n } from "../../hooks/useI18n";
@@ -94,8 +95,9 @@ export function UpdateDialog({ info, onClose }: UpdateDialogProps) {
     setResultMessage(null);
     setProgress({ downloaded: 0, total: asset.size });
     try {
-      const mirrorUrl =
-        useStore.getState().db.settings.updateMirrorUrl?.trim() || undefined;
+      const mirrorUrl = resolveUpdateMirrorUrl(
+        useStore.getState().db.settings.updateMirrorUrl,
+      );
       const res = await api.downloadUpdateAsset({
         downloadUrl: applyUpdateMirror(asset.downloadUrl, mirrorUrl),
         fileName: asset.name,

@@ -26,6 +26,7 @@ import {
   matchDesktopWidgetSizePreset,
   normalizeDesktopWidgetSettings,
   resolveTaskReminderTimestamps,
+  resolveUpdateMirrorUrl,
   shouldAutoCheckUpdate,
   t as coreT,
   todayISO,
@@ -857,7 +858,9 @@ export default function App() {
     const timer = setTimeout(() => {
       const st = useStore.getState();
       if (!shouldAutoCheckUpdate(st.db.settings)) return;
-      void checkForDesktopUpdate(st.db.settings.updateMirrorUrl)
+      void checkForDesktopUpdate(
+        resolveUpdateMirrorUrl(st.db.settings.updateMirrorUrl),
+      )
         .then((res) => {
           if (!alive) return;
           const latestState = useStore.getState();
