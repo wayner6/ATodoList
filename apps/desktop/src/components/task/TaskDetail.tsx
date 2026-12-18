@@ -20,6 +20,7 @@ import { api } from "../../adapter/api";
 import { useI18n } from "../../hooks/useI18n";
 import { useStore } from "../../store/useStore";
 import {
+  LIST_ACCENT_COLORS,
   t as coreT,
   taskPriority,
   type Locale,
@@ -1671,6 +1672,49 @@ export function TaskDetail() {
             </span>
             <span className="row-value muted">{t("task.addFile")}</span>
           </button>
+        </div>
+
+        <div className="detail-block detail-accent-block">
+          <div className="detail-accent-title">{t("task.accentColor")}</div>
+          <div
+            className="menu-accent-grid"
+            role="radiogroup"
+            aria-label={t("task.accentColor")}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!task.accentColor}
+              className={`menu-accent-tile none ${
+                !task.accentColor ? "active" : ""
+              }`}
+              onClick={() => updateTask(task.id, { accentColor: undefined })}
+            >
+              {t("theme.listAccentAuto")}
+            </button>
+            {LIST_ACCENT_COLORS.map((opt) => {
+              const active =
+                task.accentColor?.toLowerCase() === opt.hex.toLowerCase();
+              const label = t(opt.labelKey);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={label}
+                  title={label}
+                  className={`menu-accent-tile ${active ? "active" : ""}`}
+                  style={{ backgroundColor: opt.hex }}
+                  onClick={() =>
+                    updateTask(task.id, {
+                      accentColor: active ? undefined : opt.hex,
+                    })
+                  }
+                />
+              );
+            })}
+          </div>
         </div>
 
         <div

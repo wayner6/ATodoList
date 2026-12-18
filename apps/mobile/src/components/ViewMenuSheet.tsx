@@ -30,6 +30,7 @@ import {
 } from "lucide-react-native";
 import {
   DEFAULT_LIST_ID,
+  LIST_ACCENT_COLORS,
   THEME_COLORS,
   THEME_PRESETS,
   createLogger,
@@ -113,6 +114,18 @@ export function ViewMenuSheet({
       ...(emoji ? { emoji } : {}),
       ...(accent ? { accent } : {}),
     };
+    const hasAny = Boolean(
+      merged.preset || merged.image || merged.color || merged.emoji || merged.accent,
+    );
+    onSelectTheme(hasAny ? merged : undefined);
+  };
+
+  const applyListAccent = (nextAccent: string | undefined) => {
+    const merged: ListTheme = {
+      ...(currentTheme ?? {}),
+      accent: nextAccent,
+    };
+    if (!nextAccent) delete merged.accent;
     const hasAny = Boolean(
       merged.preset || merged.image || merged.color || merged.emoji || merged.accent,
     );
@@ -332,180 +345,78 @@ export function ViewMenuSheet({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.themeBody}
             >
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>
-                  {t("theme.colorsTitle")}
-                </Text>
-                {hasVisualTheme ? (
-                  <Pressable
-                    style={styles.resetBtn}
-                    onPress={() => applyThemePreservingEmoji(undefined)}
-                    hitSlop={8}
-                  >
-                    <RotateCcw size={13} color={palette.accent} />
-                    <Text style={{ color: palette.accent, fontSize: 13 }}>
-                      {t("theme.resetShort")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.swatchRow}
-              >
-                {THEME_COLORS.map((c) => {
-                  const stops = parseGradientStops(c.value) ?? ["#5f7dc6", "#7d97dd"];
-                  const selected = currentTheme?.color === c.value;
-                  return (
-                    <Pressable
-                      key={c.value}
-                      style={styles.swatchItem}
-                      onPress={() =>
-                        applyThemePreservingEmoji({ color: c.value })
-                      }
-                    >
-                      <LinearGradient
-                        colors={stops}
-                        style={[
-                          styles.colorCircle,
-                          selected && { borderWidth: 2.5, borderColor: palette.accent },
-                        ]}
-                      >
-                        {selected ? (
-                          <Check
-                            size={16}
-                            color={c.light ? "#1c1c1e" : "#ffffff"}
-                            strokeWidth={3}
-                          />
-                        ) : null}
-                      </LinearGradient>
-                      <Text
-                        style={[styles.swatchLabel, { color: palette.textSecondary }]}
-                        numberOfLines={1}
-                      >
-                        {themeColorName(c, locale)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: palette.textSecondary, marginTop: 16, marginBottom: 8 },
-                ]}
-              >
-                {t("theme.photos")}
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.swatchRow}
-              >
-                {/* 自定义背景图片上传/预览 */}
-                <Pressable
-                  style={styles.wallItem}
-                  disabled={uploadingImage}
-                  onPress={() => void handlePickCustomBackground()}
-                >
-                  <View
+              {listId ? (
+                <View style={styles.accentSection}>
+                  <Text
                     style={[
-                      styles.wallThumbWrap,
-                      styles.customWallBox,
-                      {
-                        backgroundColor: palette.bgGrouped,
-                        borderColor: currentTheme?.image
-                          ? palette.accent
-                          : palette.border,
-                        borderWidth: currentTheme?.image ? 2.5 : 1,
-                      },
+                      styles.sectionTitle,
+                      { color: palette.textSecondary, marginBottom: 8 },
                     ]}
                   >
-                    {uploadingImage ? (
-                      <ActivityIndicator size="small" color={palette.accent} />
-                    ) : (() => {
-                      if (!currentTheme?.image) return null;
-                      let thumbUri: string | null = null;
-                      try {
-                        thumbUri = resolveAttachmentUri(currentTheme.image.relPath);
-                      } catch {
-                        thumbUri = null;
-                      }
-                      if (!thumbUri) {
-                        return (
-                          <ImagePlus size={20} color={palette.textSecondary} />
-                        );
-                      }
-                      return (
-                        <>
-                          <Image
-                            source={{ uri: thumbUri }}
-                            style={styles.wallThumb}
-                            resizeMode="cover"
-                          />
-                          <Pressable
-                            style={styles.wallRemoveBtn}
-                            hitSlop={6}
-                            onPress={(e) => {
-                              e.stopPropagation();
-                              applyThemePreservingEmoji(undefined);
-                            }}
-                            accessibilityLabel={t("theme.deleteBackground")}
-                          >
-                            <X size={12} color="#ffffff" strokeWidth={3} />
-                          </Pressable>
-                        </>
-                      );
-                    })() ?? (
-                      <ImagePlus size={20} color={palette.accent} />
-                    )}
-                  </View>
-                  <Text
-                    style={[styles.swatchLabel, { color: palette.textSecondary }]}
-                    numberOfLines={1}
-                  >
-                    {t("theme.customImage")}
+                    {t("theme.listAccent")}
                   </Text>
-                </Pressable>
-
-                {THEME_PRESETS.map((preset) => {
-                  const selected = currentTheme?.preset === preset.id;
-                  const src = PRESET_BACKGROUNDS[preset.id];
-                  return (
+                  <View style={styles.accentGrid}>
                     <Pressable
-                      key={preset.id}
-                      style={styles.wallItem}
-                      onPress={() =>
-                        applyThemePreservingEmoji({ preset: preset.id })
-                      }
+                      style={[
+                        styles.accentTile,
+                        styles.accentTileNone,
+                        {
+                          backgroundColor: palette.bgGrouped,
+                          borderColor: !currentTheme?.accent
+                            ? palette.accent
+                            : palette.border,
+                          borderStyle: !currentTheme?.accent ? "solid" : "dashed",
+                          borderWidth: !currentTheme?.accent ? 2 : 1,
+                        },
+                      ]}
+                      onPress={() => applyListAccent(undefined)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: !currentTheme?.accent }}
                     >
-                      <View
+                      <Text
                         style={[
-                          styles.wallThumbWrap,
-                          selected && { borderWidth: 2.5, borderColor: palette.accent },
+                          styles.accentNoneText,
+                          {
+                            color: !currentTheme?.accent
+                              ? palette.accent
+                              : palette.textSecondary,
+                          },
                         ]}
                       >
-                        {src ? (
-                          <Image source={src} style={styles.wallThumb} resizeMode="cover" />
-                        ) : null}
-                        {selected ? (
-                          <View style={styles.wallCheck}>
-                            <Check size={14} color="#ffffff" strokeWidth={3} />
-                          </View>
-                        ) : null}
-                      </View>
-                      <Text
-                        style={[styles.swatchLabel, { color: palette.textSecondary }]}
-                        numberOfLines={1}
-                      >
-                        {themePresetName(preset, locale)}
+                        {t("theme.listAccentAuto")}
                       </Text>
                     </Pressable>
-                  );
-                })}
-              </ScrollView>
+                    {LIST_ACCENT_COLORS.map((opt) => {
+                      const selected =
+                        currentTheme?.accent?.toLowerCase() ===
+                        opt.hex.toLowerCase();
+                      return (
+                        <Pressable
+                          key={opt.id}
+                          style={[
+                            styles.accentTile,
+                            { backgroundColor: opt.hex },
+                            selected && {
+                              borderWidth: 2,
+                              borderColor: palette.accent,
+                            },
+                          ]}
+                          onPress={() =>
+                            applyListAccent(selected ? undefined : opt.hex)
+                          }
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected }}
+                          accessibilityLabel={t(opt.labelKey)}
+                        >
+                          {selected ? (
+                            <Check size={14} color="#ffffff" strokeWidth={3} />
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
             </ScrollView>
           ) : mode === "group" ? (
             <ScrollView
@@ -593,19 +504,21 @@ export function ViewMenuSheet({
                 <ChevronRight size={18} color={palette.textMuted} />
               </Pressable>
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.menuRow,
-                  pressed && { backgroundColor: palette.bgGrouped },
-                ]}
-                onPress={() => setMode("theme")}
-              >
-                <Palette size={20} color={palette.textSecondary} />
-                <Text style={[styles.menuRowText, { color: palette.text, flex: 1 }]}>
-                  {t("theme.change")}
-                </Text>
-                <ChevronRight size={18} color={palette.textMuted} />
-              </Pressable>
+              {listId ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.menuRow,
+                    pressed && { backgroundColor: palette.bgGrouped },
+                  ]}
+                  onPress={() => setMode("theme")}
+                >
+                  <Palette size={20} color={palette.textSecondary} />
+                  <Text style={[styles.menuRowText, { color: palette.text, flex: 1 }]}>
+                    {t("theme.listAccent")}
+                  </Text>
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </Pressable>
+              ) : null}
 
               {canManageList && groups.length > 0 && onMoveToGroup ? (
                 <Pressable

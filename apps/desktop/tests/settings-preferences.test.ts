@@ -211,6 +211,7 @@ describe("isSmartViewVisible", () => {
       important: 0,
       planned: 2,
       calendar: 2,
+      tags: 0,
       all: 2,
       completed: 0,
       trash: 0,

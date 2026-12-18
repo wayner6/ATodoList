@@ -193,7 +193,8 @@ describe("Tomorrow view, overdue auto-include & My Day rollover (#11)", () => {
       false,
     );
     expect(tasksForView(db, { type: "smart", id: "myday" })).toHaveLength(0);
-    expect(computeAppBadgeCount(db, { mode: "myday", today })).toBe(0);
+    // "myday" badge mode now counts all incomplete todos regardless of My Day membership
+    expect(computeAppBadgeCount(db, { mode: "myday", today })).toBe(1);
     expect(myDaySuggestions(db).map((t) => t.id)).toEqual([overdueActive.id]);
 
     // Enabled: showOverdueInMyDay = true

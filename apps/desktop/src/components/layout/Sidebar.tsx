@@ -66,6 +66,7 @@ import {
   StarOutlineIcon,
   SunIcon,
   SunriseIcon,
+  TagIcon,
   TrashIcon,
   UngroupIcon,
 } from "../ui/icons";
@@ -452,6 +453,22 @@ export function Sidebar({
           <button
             type="button"
             className={`sidebar-rail-btn ${
+              view.type === "smart" && view.id === "tags" ? "active" : ""
+            }`}
+            onClick={() => setView({ type: "smart", id: "tags" })}
+            title={t("view.tags")}
+            aria-label={t("view.tags")}
+          >
+            <TagIcon size={16} strokeWidth={1.5} style={{ color: "#8b5cf6" }} />
+            {counts.tags > 0 ? (
+              <span className="sidebar-rail-badge">
+                {counts.tags > 99 ? "99+" : counts.tags}
+              </span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            className={`sidebar-rail-btn ${
               view.type === "smart" && view.id === "completed" ? "active" : ""
             }`}
             onClick={() => setView({ type: "smart", id: "completed" })}
@@ -637,6 +654,20 @@ export function Sidebar({
           <span className="nav-label">{t("view.important")}</span>
           {counts.important > 0 ? (
             <span className="nav-count">{counts.important}</span>
+          ) : null}
+        </div>
+        <div
+          className={`nav-item ${
+            view.type === "smart" && view.id === "tags" ? "active" : ""
+          }`}
+          onClick={() => setView({ type: "smart", id: "tags" })}
+        >
+          <span className="nav-icon" style={{ color: "#8b5cf6" }}>
+            <TagIcon size={16} strokeWidth={1.5} />
+          </span>
+          <span className="nav-label">{t("view.tags")}</span>
+          {counts.tags > 0 ? (
+            <span className="nav-count">{counts.tags}</span>
           ) : null}
         </div>
 

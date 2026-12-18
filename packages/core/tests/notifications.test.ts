@@ -155,20 +155,20 @@ describe("notifications: computeAppBadgeCount & settings", () => {
     };
 
     expect(computeAppBadgeCount(db, { mode: "off", today })).toBe(0);
-    expect(computeAppBadgeCount(db, { mode: "myday", today })).toBe(2);
+    expect(computeAppBadgeCount(db, { mode: "myday", today })).toBe(4);
     expect(computeAppBadgeCount(db, { mode: "overdue_and_today", today })).toBe(2);
 
     const dbManualOnly: DB = {
       ...db,
       settings: { ...db.settings, showDueTodayInMyDay: false },
     };
-    expect(computeAppBadgeCount(dbManualOnly, { mode: "myday", today })).toBe(1);
+    expect(computeAppBadgeCount(dbManualOnly, { mode: "myday", today })).toBe(4);
     expect(computeAppBadgeCount(dbManualOnly, { mode: "overdue_and_today", today })).toBe(2);
   });
 
   it("localizes appBadgeModeLabel and normalizes settings.appBadgeMode safely", () => {
     expect(appBadgeModeLabel("off", "en")).toBe("Off");
-    expect(appBadgeModeLabel("myday", "en", true)).toBe("My Day");
+    expect(appBadgeModeLabel("myday", "en", true)).toBe("Incomplete");
     expect(appBadgeModeLabel("overdue_and_today", "zh-CN", true)).toBe("今天及已逾期");
 
     const defaultDb = normalizeDb({ ...createDB("dev"), settings: undefined });

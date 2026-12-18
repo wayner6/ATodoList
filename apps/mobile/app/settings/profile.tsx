@@ -51,7 +51,7 @@ export default function EditProfileScreen() {
 
   const saveProfile = () => {
     updateProfile({
-      name: nameDraft.trim() || undefined,
+      name: undefined,
       subtitle: subDraft.trim() || undefined,
     });
     router.back();
@@ -194,29 +194,6 @@ export default function EditProfileScreen() {
               },
             ]}
           >
-            <View
-              style={[
-                styles.fieldRow,
-                {
-                  borderBottomColor: palette.border,
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
-              <Text style={[styles.fieldLabel, { color: palette.text }]}>
-                {t("settings.profileName")}
-              </Text>
-              <TextInput
-                value={nameDraft}
-                onChangeText={setNameDraft}
-                placeholder="DoLaToDo"
-                placeholderTextColor={palette.textMuted}
-                clearButtonMode="while-editing"
-                returnKeyType="next"
-                style={[styles.fieldInput, { color: palette.text }]}
-              />
-            </View>
-
             <View style={styles.fieldRow}>
               <Text style={[styles.fieldLabel, { color: palette.text }]}>
                 {t("settings.subtitle")}

@@ -2221,10 +2221,11 @@ body {
 }
 
 /* Full-Window View Theme / Wallpaper Backdrop Behind All 3 Frosted Panes */
-:root[data-has-view-bg="true"] body {
+:root[data-has-view-bg="true"] .app-frame {
   background: var(--view-bg);
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
 }
 
 :root[data-has-view-bg="true"] .sidebar,
@@ -2241,15 +2242,1022 @@ body {
 
 :root[data-has-view-bg="true"] .main.on-image,
 :root[data-has-view-bg="true"] .main.on-color {
-  background: rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.14) !important;
   background-image: none !important;
 }
 
 :root[data-has-view-bg="true"][data-theme="dark"] .main.on-image,
 :root[data-has-view-bg="true"][data-theme="dark"] .main.on-color {
-  background: rgba(15, 23, 42, 0.24) !important;
+  background: rgba(15, 23, 42, 0.26) !important;
   background-image: none !important;
 }
+
+/* Batch Move-To Popover Menu */
+.batch-bar-move {
+  position: relative;
+}
+
+.batch-move-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 150px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 13px;
+  background: var(--glass-popover-bg);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--glass-popover-border);
+  box-shadow: var(--glass-popover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 80;
+}
+
+.batch-move-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.batch-move-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Widget Quick-Add List Selector */
+.widget-add-list-select.glass-select-trigger {
+  min-width: 82px;
+  max-width: 130px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 11px;
+  background: var(--hover);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+/* Task Row Accent Color (List Accent or Per-Task Custom Color) */
+.task-row.has-accent-color {
+  position: relative;
+  background: color-mix(in srgb, var(--row-accent) 13%, var(--glass-card-bg));
+  border-color: color-mix(in srgb, var(--row-accent) 34%, var(--glass-card-border));
+}
+
+.task-row.has-accent-color:hover {
+  background: color-mix(in srgb, var(--row-accent) 18%, var(--glass-card-hover));
+}
+
+:root[data-theme="dark"] .task-row.has-accent-color {
+  background: color-mix(in srgb, var(--row-accent) 18%, var(--glass-card-bg));
+  border-color: color-mix(in srgb, var(--row-accent) 40%, var(--glass-card-border));
+}
+
+/* Detail Pane Per-Task Color Picker */
+.detail-accent-block {
+  padding: 10px 14px 12px;
+}
+
+.detail-accent-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+/* ============================================================================
+ * Tags View — Frosted Tag Wall + Interactive 3D Tag Globe
+ * ============================================================================ */
+
+.tags-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="dark"] .tags-mode-seg {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tags-mode-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.tags-mode-btn.active {
+  background: #ffffff;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme="dark"] .tags-mode-btn.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.tags-panel {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.tags-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-wall-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease, color 0.14s ease;
+}
+
+:root[data-theme="dark"] .tag-wall-pill {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tag-wall-pill:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.tag-wall-pill.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.tag-wall-count {
+  font-size: 11px;
+  opacity: 0.78;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.tag-wall-pill.active .tag-wall-count {
+  background: rgba(255, 255, 255, 0.24);
+  opacity: 1;
+}
+
+.tags-active-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.tags-active-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tags-clear-btn {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+.tags-clear-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tag-globe-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tag-globe-stage {
+  position: relative;
+  width: 100%;
+  height: 270px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.tag-globe-stage:active {
+  cursor: grabbing;
+}
+
+.tag-globe-halo {
+  position: absolute;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 34%,
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent) 62%,
+    transparent 74%
+  );
+  border: 1px dashed color-mix(in srgb, var(--accent) 20%, transparent);
+  pointer-events: none;
+}
+
+.tag-globe-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.tag-globe-node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--glass-popover-bg);
+  border: 1px solid var(--glass-popover-border);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.tag-globe-node:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tag-globe-node.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 18px -3px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.tag-globe-orb {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tag-globe-node.active .tag-globe-orb {
+  background-color: #ffffff !important;
+}
+
+.tag-globe-count {
+  font-size: 10.5px;
+  opacity: 0.72;
+}
+
+.tag-globe-hint {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+/* Clickable #tag chips inside TaskRow */
+.row-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  transition: background 0.12s ease, transform 0.1s ease;
+}
+
+.row-tag-chip:hover {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  transform: translateY(-0.5px);
+}
+
+/* ============================================================================
+ * Calendar View — Full macOS Frosted Glass & Rounded Craft
+ * ============================================================================ */
+
+.cal-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="dark"] .cal-mode-switch {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.cal-mode-tab {
+  border-radius: 7.5px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cal-mode-tab:hover {
+  color: var(--text);
+}
+
+.cal-mode-tab.active {
+  background: #ffffff;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.11);
+}
+
+:root[data-theme="dark"] .cal-mode-tab.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.cal-tool-btn,
+.cal-today-btn,
+.cal-filter-btn {
+  border-radius: 9px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.cal-tool-btn:hover,
+.cal-today-btn:hover,
+.cal-filter-btn:hover {
+  background: var(--glass-card-hover);
+}
+
+.cal-ended-btn {
+  height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: var(--text-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  transition: background 0.14s ease, color 0.14s ease !important;
+}
+
+:root[data-theme="dark"] .cal-ended-btn {
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+.cal-ended-btn:hover {
+  background: rgba(15, 23, 42, 0.1) !important;
+  color: var(--text) !important;
+}
+
+:root[data-theme="dark"] .cal-ended-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+.cal-ended-btn.active {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.cal-tool-btn.cal-nav-arrow {
+  border-radius: 9px;
+}
+
+.cal-month-picker,
+.cal-filter-menu {
+  border-radius: 14px;
+  background: var(--glass-popover-bg);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid var(--glass-popover-border);
+  box-shadow: var(--glass-popover-shadow);
+}
+
+.cal-mp-nav,
+.cal-mp-item,
+.cal-filter-item,
+.cal-filter-all-btn,
+.cal-toggle-chip {
+  border-radius: 8px;
+}
+
+.cal-month-wrap,
+.cal-week-shell {
+  border-radius: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
+}
+
+.calendar-surface {
+  border-radius: 18px !important;
+  background: var(--glass-card-bg) !important;
+  border: 1px solid var(--glass-card-border) !important;
+  box-shadow: var(--glass-card-shadow) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  overflow: hidden;
+}
+
+/* Remove duplicate dark outer borders on Calendar grid left/right/bottom edges */
+.calendar-surface .cal-month-rows,
+.calendar-surface .cal-month-grid {
+  border: none !important;
+}
+
+.calendar-surface .cal-month-week-row:last-child,
+.calendar-surface .cal-month-week-row:last-child .cal-cell {
+  border-bottom: none !important;
+}
+
+.calendar-surface .cal-cell:first-child,
+.calendar-surface .cal-weekday-head:first-child {
+  border-left: none !important;
+}
+
+.calendar-surface .cal-cell:last-child,
+.calendar-surface .cal-weekday-head:last-child {
+  border-right: none !important;
+}
+
+.calendar-surface .cal-cell {
+  border-color: var(--border) !important;
+}
+
+.calendar-toolbar {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 10px 14px !important;
+}
+
+.calendar-period-btn {
+  border-radius: 9px !important;
+}
+
+.calendar-page .quick-add {
+  border-radius: 14px !important;
+  background: var(--glass-card-bg) !important;
+  border: 1px solid var(--glass-card-border) !important;
+  box-shadow: var(--glass-card-shadow) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.calendar-page .quick-add:hover:not(.editing) {
+  background: var(--glass-card-hover) !important;
+}
+
+.calendar-page .quick-add.editing {
+  border-radius: 14px !important;
+  background: var(--glass-card-active) !important;
+}
+
+.cal-cell.selected {
+  border-radius: 8px;
+}
+
+.cal-day-num.today {
+  border-radius: 999px;
+}
+
+.cal-cn-badge {
+  border-radius: 5px;
+}
+
+.cal-pill,
+.cal-span-bar,
+.cal-more-chip {
+  border-radius: 7px;
+}
+
+.cal-time-block {
+  border-radius: 10px;
+}
+
+.cal-agenda-row {
+  border-radius: 13px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+}
+
+.cal-agenda-row:hover {
+  background: var(--glass-card-hover);
+}
+
+.cal-agenda-day-pill,
+.cal-agenda-chip,
+.cal-agenda-past-toggle {
+  border-radius: 999px;
+}
+
+/* ============================================================================
+ * Settings Floating Modal Panel (macOS Sequoia Centered Glass Sheet)
+ * ============================================================================ */
+
+@keyframes settingsBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes settingsModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.settings-modal-backdrop {
+  position: fixed;
+  inset: 34px 0 0 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: settingsBackdropIn 0.14s ease;
+}
+
+:root[data-theme="dark"] .settings-modal-backdrop {
+  background: transparent;
+}
+
+.settings-modal-backdrop .settings-page {
+  position: relative;
+  flex: 0 0 auto !important;
+  width: clamp(860px, 74vw, 1120px) !important;
+  max-width: calc(100vw - 64px);
+  height: clamp(640px, 82vh, 860px) !important;
+  max-height: calc(100vh - 72px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--bg-canvas);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    0 24px 64px -8px rgba(15, 23, 42, 0.24),
+    0 8px 24px -6px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+  animation: settingsModalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root[data-theme="dark"] .settings-modal-backdrop .settings-page {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 28px 72px -8px rgba(0, 0, 0, 0.68),
+    0 8px 24px -4px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+
+.settings-modal-backdrop .settings-sidebar {
+  width: 204px;
+  flex: 0 0 204px;
+  border-radius: 0;
+  border-left: none;
+  border-top: none;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+.settings-modal-backdrop .settings-profile-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 6px 8px;
+  border-radius: 11px;
+}
+
+.settings-modal-backdrop .settings-profile-card:hover {
+  background: var(--nav-hover) !important;
+}
+
+.settings-modal-backdrop .settings-avatar.has-logo {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: 28px;
+  height: 28px;
+}
+
+.settings-modal-backdrop .settings-avatar.has-logo img {
+  width: 28px;
+  height: 28px;
+}
+
+.settings-modal-backdrop .settings-scroll {
+  padding: 24px 28px 36px;
+}
+
+.settings-modal-backdrop .settings-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.settings-modal-backdrop .settings-scroll::-webkit-scrollbar-track {
+  margin: 18px 0;
+  background: transparent;
+}
+
+.settings-modal-backdrop .settings-scroll::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.settings-modal-backdrop .settings-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Backup Export / Import / Restore macOS Frosted Pill Buttons */
+.settings-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-card-border);
+  box-shadow: var(--shadow-sm);
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.settings-chip-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-card-border));
+  color: var(--accent);
+}
+
+.settings-chip-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.settings-chip-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-row-control {
+  gap: 8px;
+}
+
+/* ============================================================================
+ * Global Opaque Frosted DateTimePicker, Rounded Week Planner & Apple-Style Calendar Pills
+ * ============================================================================ */
+
+.date-picker {
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid var(--glass-popover-border) !important;
+  box-shadow: var(--glass-popover-shadow) !important;
+}
+
+:root[data-theme="dark"] .date-picker {
+  background: rgba(22, 31, 48, 0.97) !important;
+}
+
+/* Floating Rounded Frosted Week Planner Split Panel */
+.planner-panel {
+  border-radius: var(--radius-panel) !important;
+  border: 1px solid var(--glass-panel-border) !important;
+  background: var(--glass-panel-bg) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-panel-shadow) !important;
+  overflow: hidden;
+}
+
+.cal-planner-bar {
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+}
+
+.cal-planner-close {
+  border-radius: 8px !important;
+}
+
+.cal-week-top-header {
+  padding-right: 6px;
+}
+
+.cal-week-allday-row {
+  min-height: 44px;
+  padding: 0 6px 0 0;
+}
+
+.cal-week-allday-label {
+  border-right: 1px solid var(--border);
+}
+
+.cal-week-timeline-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cal-week-timeline-scroll::-webkit-scrollbar-track {
+  margin: 12px 0;
+}
+
+/* Apple Calendar-Style Soft Pastel Rounded Pills (No Clunky Left Bar) */
+.cal-pill,
+.cal-span-bar {
+  height: 24px !important;
+  padding: 0 8px !important;
+  gap: 6px !important;
+  border-radius: 7px !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: color-mix(in srgb, var(--cal-item-accent, var(--accent)) 14%, transparent) !important;
+  color: var(--text) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  transition: background 0.14s ease, transform 0.1s ease !important;
+}
+
+.cal-pill:hover,
+.cal-span-bar:hover {
+  background: color-mix(in srgb, var(--cal-item-accent, var(--accent)) 22%, transparent) !important;
+}
+
+:root[data-theme="dark"] .cal-pill,
+:root[data-theme="dark"] .cal-span-bar {
+  background: color-mix(in srgb, var(--cal-item-accent, var(--accent)) 24%, transparent) !important;
+}
+
+:root[data-theme="dark"] .cal-pill:hover,
+:root[data-theme="dark"] .cal-span-bar:hover {
+  background: color-mix(in srgb, var(--cal-item-accent, var(--accent)) 34%, transparent) !important;
+}
+
+.cal-pill.overdue,
+.cal-span-bar.overdue {
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #dc2626 !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="dark"] .cal-pill.overdue,
+:root[data-theme="dark"] .cal-span-bar.overdue {
+  background: rgba(248, 113, 113, 0.22) !important;
+  color: #fca5a5 !important;
+}
+
+.cal-pill.done,
+.cal-span-bar.done {
+  background: rgba(148, 163, 184, 0.14) !important;
+  box-shadow: none !important;
+  opacity: 0.72;
+}
+
+.cal-pill-time {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cal-item-accent, var(--accent));
+  opacity: 0.88;
+}
+
+.cal-time-block {
+  border-radius: 10px !important;
+  border: none !important;
+  box-shadow: var(--shadow-sm) !important;
+  background: color-mix(in srgb, var(--cal-item-accent, var(--accent)) 18%, var(--glass-card-bg)) !important;
+}
+
+/* Lock 7-column calendar grids to equal minmax(0, 1fr) so long titles never misalign columns */
+.cal-week-allday-drop-cols,
+.cal-week-allday-lanes,
+.cal-week-time-cols,
+.cal-month-week-cells,
+.cal-month-span-layer {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+}
+
+.cal-week-allday-col,
+.cal-week-day-track,
+.cal-span-bar,
+.cal-pill {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+.cal-pill-body,
+.cal-pill-title,
+.cal-span-title {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Refined Apple Calendar-Style Current Time Indicator */
+.cal-week-now-line {
+  height: 2px !important;
+  background: linear-gradient(90deg, #ff3b30 0%, rgba(255, 59, 48, 0.72) 100%) !important;
+  box-shadow: 0 0 8px rgba(255, 59, 48, 0.35);
+  border-radius: 999px;
+}
+
+.cal-week-now-line::before {
+  width: 8px !important;
+  height: 8px !important;
+  left: -4px !important;
+  top: -3px !important;
+  background: #ff3b30 !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.22) !important;
+}
+
+:root[data-theme="dark"] .cal-week-now-line {
+  background: linear-gradient(90deg, #fb7185 0%, rgba(251, 113, 133, 0.65) 100%) !important;
+  box-shadow: 0 0 10px rgba(251, 113, 133, 0.45);
+}
+
+:root[data-theme="dark"] .cal-week-now-line::before {
+  background: #fb7185 !important;
+  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.25) !important;
+}
+
+.cal-week-now-badge {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: #ff3b30;
+  box-shadow: 0 2px 6px rgba(255, 59, 48, 0.35);
+  pointer-events: none;
+  z-index: 4;
+}
+
+:root[data-theme="dark"] .cal-week-now-badge {
+  background: #fb7185;
+  color: #111827;
+  box-shadow: 0 2px 8px rgba(251, 113, 133, 0.45);
+}
+
+/* Global Unified 34px Height for All Segmented Switchers Across App */
+.settings-segment,
+.cal-mode-switch,
+.tags-mode-seg {
+  height: 34px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+}
+
+.settings-segment-btn,
+.cal-mode-tab,
+.tags-mode-btn {
+  height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: 7.5px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 12.5px !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+.cal-ended-btn {
+  height: 34px !important;
+}
+
+
+
+
+.settings-modal-backdrop .settings-main-inner {
+  max-width: 100%;
+  margin: 0;
+}
+
+.settings-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 12;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: rgba(15, 23, 42, 0.06);
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+:root[data-theme="dark"] .settings-modal-close {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.settings-modal-close:hover {
+  background: rgba(15, 23, 42, 0.12);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .settings-modal-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.settings-modal-close:active {
+  transform: scale(0.92);
+}
+
+
+
+
 
 
 

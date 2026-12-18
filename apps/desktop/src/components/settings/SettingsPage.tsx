@@ -385,7 +385,7 @@ export function SettingsPage() {
 
   const saveProfile = () => {
     updateProfile({
-      name: nameDraft.trim() || undefined,
+      name: undefined,
       subtitle: subtitleDraft.trim() || undefined,
     });
     setEditingProfile(false);
@@ -644,17 +644,17 @@ export function SettingsPage() {
 
   return (
     <div className="settings-page">
+      <button
+        type="button"
+        className="settings-modal-close"
+        onClick={closeSettings}
+        aria-label={t("common.close")}
+        title={`${t("common.close")} (Esc)`}
+      >
+        <CloseIcon size={16} strokeWidth={1.8} />
+      </button>
       <aside className="settings-sidebar" aria-label={t("settings.title")}>
         <div className="settings-sidebar-top">
-          <button
-            type="button"
-            className="settings-back-btn"
-            onClick={closeSettings}
-            aria-label={t("common.back")}
-            title={t("settings.backTitle")}
-          >
-            <BackIcon size={17} strokeWidth={1.75} />
-          </button>
           <h1 className="settings-page-title">{t("settings.title")}</h1>
         </div>
 
@@ -1677,25 +1677,13 @@ export function SettingsPage() {
             }}
           >
             <div className="form-row">
-              <label htmlFor="profile-name-input">
-                {t("settings.nickname")}
-              </label>
-              <input
-                id="profile-name-input"
-                type="text"
-                autoFocus
-                value={nameDraft}
-                placeholder="DoLaToDo"
-                onChange={(e) => setNameDraft(e.target.value)}
-              />
-            </div>
-            <div className="form-row">
               <label htmlFor="profile-subtitle-input">
                 {t("settings.subtitle")}
               </label>
               <input
                 id="profile-subtitle-input"
                 type="text"
+                autoFocus
                 value={subtitleDraft}
                 placeholder={
                   settings.webdavUser

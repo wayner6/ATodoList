@@ -241,6 +241,10 @@ export function tasksForView(db: DB, view: View): Task[] {
       return all
         .filter((t) => !isEventTask(t) && t.completed)
         .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
+    case "tags":
+      return all
+        .filter((t) => !isEventTask(t) && !t.completed && (t.tags?.length ?? 0) > 0)
+        .sort((a, b) => a.order - b.order);
     case "trash":
       return trashedTasks(db);
     case "all":
@@ -552,6 +556,7 @@ export function completedTasksForView(db: DB, view: View): Task[] {
     case "planned":
     case "calendar":
     case "all":
+    case "tags":
     case "completed":
     case "trash":
     default:
@@ -661,6 +666,7 @@ export function smartCounts(db: DB): Record<SmartViewId, number> {
           Boolean(t.dueDate || t.reminderAt || (t.reminders?.length ?? 0) > 0)),
     ).length,
     calendar: all.filter((t) => isUpcomingEvent(t, today)).length,
+    tags: tagCounts(db).length,
     all: all.filter(
       (t) => isUpcomingEvent(t, today) || (!isEventTask(t) && !t.completed),
     ).length,
@@ -669,6 +675,29 @@ export function smartCounts(db: DB): Record<SmartViewId, number> {
     ).length,
     trash: trashedTasks(db).length,
   };
+}
+
+export interface TagCountItem {
+  tag: string;
+  count: number;
+}
+
+/** 聚合所有未完成待办上的标签及出现次数（按频次降序、名称升序） */
+export function tagCounts(db: DB): TagCountItem[] {
+  const counts = new Map<string, number>();
+  for (const task of activeTasks(db)) {
+    if (isEventTask(task) || task.completed || !task.tags?.length) continue;
+    const seen = new Set<string>();
+    for (const raw of task.tags) {
+      const tag = raw.trim();
+      if (!tag || seen.has(tag)) continue;
+      seen.add(tag);
+      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
 export function listCounts(db: DB): Record<string, number> {
@@ -811,6 +840,8 @@ export function headerInfo(
       return { title: t("view.planned", undefined, locale) };
     case "calendar":
       return { title: t("view.calendar", undefined, locale) };
+    case "tags":
+      return { title: t("view.tags", undefined, locale) };
     case "completed":
       return { title: t("view.completed", undefined, locale) };
     case "trash":

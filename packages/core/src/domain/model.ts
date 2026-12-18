@@ -12,6 +12,7 @@ export const SMART_VIEWS = [
   "important",
   "planned",
   "calendar",
+  "tags",
   "all",
   "completed",
   "trash",
@@ -137,6 +138,8 @@ export interface Task {
   steps: Step[];
   recurrence?: RecurrenceRule;
   tags?: string[];
+  /** 单条待办自定义标识色（优先于所属列表的清单标识色） */
+  accentColor?: string;
   attachments?: Attachment[];
   seriesId?: string;
   occurrenceKey?: string;
@@ -913,6 +916,7 @@ export function createTask(
     steps: input.steps ?? [],
     recurrence: isEvent ? undefined : input.recurrence,
     tags: input.tags,
+    accentColor: input.accentColor,
     attachments: input.attachments,
     seriesId: input.seriesId,
     occurrenceKey: input.occurrenceKey,

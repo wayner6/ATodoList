@@ -896,36 +896,6 @@ export default function SettingsScreen() {
           />
         </View>
 
-        <Text style={[styles.sectionHeader, { color: palette.textSecondary }]}>
-          {t("settings.group.myDayRules")}
-        </Text>
-        <View style={[styles.groupCard, { backgroundColor: palette.card }]}>
-          <SwitchRow
-            label={t("settings.showDueTodayInMyDay")}
-            value={settings.showDueTodayInMyDay}
-            onValueChange={(v) => updateSettings({ showDueTodayInMyDay: v })}
-          />
-          <SwitchRow
-            label={t("settings.showOverdueInMyDay")}
-            value={settings.showOverdueInMyDay}
-            onValueChange={(v) => updateSettings({ showOverdueInMyDay: v })}
-          />
-          <Pressable
-            style={[styles.linkRow, { borderBottomWidth: 0 }]}
-            onPress={() => setRolloverSheetOpen(true)}
-          >
-            <Text style={[styles.rowLabel, { color: palette.text }]}>
-              {t("settings.myDayRollover")}
-            </Text>
-            <View style={styles.rowRight}>
-              <Text style={{ color: palette.textSecondary, fontSize: 15 }}>
-                {rolloverLabel}
-              </Text>
-              <ChevronRight size={18} color={palette.textMuted} />
-            </View>
-          </Pressable>
-        </View>
-
         {/* 5. 通知 */}
         <Text style={[styles.sectionHeader, { color: palette.textSecondary }]}>
           {t("settings.section.notifications")}

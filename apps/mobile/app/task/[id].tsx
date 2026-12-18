@@ -46,6 +46,7 @@ import {
   X,
 } from "lucide-react-native";
 import {
+  LIST_ACCENT_COLORS,
   activeTasks,
   addDaysISO,
   buildTaskTimeblock,
@@ -958,6 +959,77 @@ export default function TaskDetailScreen() {
             {attaching ? t("task.savingFile") : t("task.addFile")}
           </Text>
         </Pressable>
+
+        {/* 单条待办自定义标识色 */}
+        <View
+          style={[
+            styles.tagsSection,
+            { borderBottomColor: palette.border, paddingVertical: 12 },
+          ]}
+        >
+          <Text
+            style={{
+              fontSize: 12,
+              fontWeight: "500",
+              color: palette.textSecondary,
+              marginBottom: 8,
+            }}
+          >
+            {t("task.accentColor")}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Pressable
+              style={{
+                height: 26,
+                paddingHorizontal: 10,
+                borderRadius: 13,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: palette.bgGrouped,
+                borderWidth: !task.accentColor ? 2 : 1,
+                borderColor: !task.accentColor ? palette.accent : palette.border,
+              }}
+              onPress={() => updateTask(task.id, { accentColor: undefined })}
+            >
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: "500",
+                  color: !task.accentColor ? palette.accent : palette.textSecondary,
+                }}
+              >
+                {t("theme.listAccentAuto")}
+              </Text>
+            </Pressable>
+            {LIST_ACCENT_COLORS.map((opt) => {
+              const selected =
+                task.accentColor?.toLowerCase() === opt.hex.toLowerCase();
+              return (
+                <Pressable
+                  key={opt.id}
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    backgroundColor: opt.hex,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderWidth: selected ? 2 : 0,
+                    borderColor: palette.text,
+                  }}
+                  onPress={() =>
+                    updateTask(task.id, {
+                      accentColor: selected ? undefined : opt.hex,
+                    })
+                  }
+                  accessibilityLabel={t(opt.labelKey)}
+                >
+                  {selected ? <Check size={13} color="#ffffff" strokeWidth={3} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
 
         {/* 标签（已打标签胶囊 + 行内新增 + 末尾已有标签滚动选择按钮） */}
         <View style={[styles.tagsSection, { borderBottomColor: palette.border }]}>

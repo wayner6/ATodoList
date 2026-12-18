@@ -157,6 +157,7 @@ struct WidgetWindowOptions {
     height: Option<f64>,
     pin_mode: Option<String>,
     locked: Option<bool>,
+    #[allow(dead_code)]
     opacity: Option<f64>,
     click_through: Option<bool>,
 }
@@ -414,9 +415,7 @@ fn apply_widget_options(window: &tauri::WebviewWindow, opts: &WidgetWindowOption
     if let Some(locked) = opts.locked {
         let _ = window.set_resizable(!locked);
     }
-    if let Some(opacity) = opts.opacity.filter(|v| v.is_finite()) {
-        let _ = window.set_shadow(opacity >= 0.25);
-    }
+    let _ = window.set_shadow(false);
     if let Some(click_through) = opts.click_through {
         let _ = window.set_ignore_cursor_events(click_through);
     }
@@ -447,7 +446,6 @@ async fn open_widget_window(
     let (w, h) = sanitize_widget_size(opts.width, opts.height);
     let pin = opts.pin_mode.as_deref().unwrap_or("normal");
     let locked = opts.locked.unwrap_or(false);
-    let show_shadow = opts.opacity.filter(|v| v.is_finite()).unwrap_or(0.9) >= 0.25;
 
     let mut builder = WebviewWindowBuilder::new(
         &app,
@@ -463,7 +461,7 @@ async fn open_widget_window(
     .resizable(!locked)
     .always_on_top(pin == "top")
     .always_on_bottom(pin == "bottom")
-    .shadow(show_shadow);
+    .shadow(false);
 
     if let (Some(x), Some(y)) = (
         opts.x.filter(|v| v.is_finite()),

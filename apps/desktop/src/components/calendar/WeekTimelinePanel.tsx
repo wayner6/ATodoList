@@ -57,7 +57,7 @@ const EN_MONTH_SHORT = [
   "Dec",
 ] as const;
 
-export const WEEK_HOUR_HEIGHT = 48;
+export const WEEK_HOUR_HEIGHT = 60;
 export const WEEK_SLOT_MINUTES = 30;
 const SLOT_HEIGHT = WEEK_HOUR_HEIGHT / (60 / WEEK_SLOT_MINUTES);
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
@@ -319,9 +319,26 @@ export function WeekTimelinePanel({
               <div
                 key={h}
                 className="cal-week-axis-hour"
-                style={{ height: `${WEEK_HOUR_HEIGHT}px` }}
+                style={{
+                  height: `${WEEK_HOUR_HEIGHT}px`,
+                  transform: h === 0 ? "translateY(2px)" : undefined,
+                  position: h === 23 ? "relative" : undefined,
+                }}
               >
-                {h > 0 ? `${String(h).padStart(2, "0")}:00` : ""}
+                {`${String(h).padStart(2, "0")}:00`}
+                {h === 23 ? (
+                  <span
+                    style={{
+                      position: "absolute",
+                      right: 6,
+                      bottom: 2,
+                      fontSize: "10.5px",
+                      color: "var(--text-tertiary)",
+                    }}
+                  >
+                    24:00
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>
@@ -375,10 +392,15 @@ export function WeekTimelinePanel({
                   {isToday ? (
                     <div
                       className="cal-week-now-line"
+                      title={`${String(Math.floor(nowMinutes / 60)).padStart(2, "0")}:${String(nowMinutes % 60).padStart(2, "0")}`}
                       style={{
                         top: `${(nowMinutes / 60) * WEEK_HOUR_HEIGHT}px`,
                       }}
-                    />
+                    >
+                      <span className="cal-week-now-badge">
+                        {`${String(Math.floor(nowMinutes / 60)).padStart(2, "0")}:${String(nowMinutes % 60).padStart(2, "0")}`}
+                      </span>
+                    </div>
                   ) : null}
                   {blocks.map((block) => (
                     <CalendarTimeBlockCard

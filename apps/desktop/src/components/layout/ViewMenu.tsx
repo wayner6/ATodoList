@@ -15,6 +15,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../../adapter/api";
 import {
   DEFAULT_LIST_ID,
+  LIST_ACCENT_COLORS,
   THEME_COLORS,
   displayListName,
   getSortOptions,
@@ -202,135 +203,77 @@ export function ViewMenu({
       }
     >
       <div className="menu main-menu-panel">
-        <button
-          ref={submenuRefs.setReference}
-          role="menuitem"
-          aria-haspopup="menu"
-          aria-expanded={sortOpen}
-          {...getReferenceProps()}
-        >
-          <SortIcon /> {t("sort.by")}
-          <span className="menu-caret">
-            {sortOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
-          </span>
-        </button>
-
-        <div className="sep" />
-        <div className="menu-theme-section">
-          <div className="menu-section-title">{t("theme.mode")}</div>
-          <div className="theme-grid menu-theme-grid">
-            <button
-              type="button"
-              className={`theme-tile none ${
-                !theme?.preset && !theme?.image && !theme?.color
-                  ? "active"
-                  : ""
-              }`}
-              onClick={() =>
-                applyTheme({
-                  ...theme,
-                  preset: undefined,
-                  image: undefined,
-                  color: undefined,
-                })
-              }
-            >
-              {t("common.none")}
-            </button>
-            {THEME_COLORS.map((color) => {
-              const colorLabel = themeColorName(color, locale);
-              return (
-                <button
-                  key={color.value}
-                  type="button"
-                  className={`theme-tile ${
-                    theme?.color === color.value ? "active" : ""
-                  }`}
-                  style={{ background: color.value }}
-                  title={colorLabel}
-                  aria-label={t("theme.gradientAria", { name: colorLabel })}
-                  onClick={() =>
-                    applyTheme({
-                      ...theme,
-                      color: color.value,
-                      preset: undefined,
-                      image: undefined,
-                    })
-                  }
-                />
-              );
-            })}
-            {THEME_PRESETS.map((preset) => {
-              const presetLabel = themePresetName(preset, locale);
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  className={`theme-tile ${
-                    theme?.preset === preset.id ? "active" : ""
-                  }`}
-                  style={{ backgroundImage: `url("${presetUrl(preset.id)}")` }}
-                  title={presetLabel}
-                  aria-label={presetLabel}
-                  onClick={() =>
-                    applyTheme({
-                      ...theme,
-                      preset: preset.id,
-                      image: undefined,
-                      color: undefined,
-                    })
-                  }
-                />
-              );
-            })}
-            {theme?.image ? (
-              <div className="theme-tile-wrap">
-                <button
-                  type="button"
-                  className="theme-tile active"
-                  style={{
-                    background: bgUrl
-                      ? `url("${bgUrl}") center/cover`
-                      : themeFallback(theme),
-                  }}
-                  title={theme.image.name}
-                  aria-label={theme.image.name}
-                  onClick={() => applyTheme(theme)}
-                />
-                <button
-                  type="button"
-                  className="theme-tile-delete"
-                  title={t("theme.deleteBackground")}
-                  aria-label={t("theme.deleteBackground")}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    applyTheme({
-                      ...theme,
-                      preset: undefined,
-                      image: undefined,
-                      color: undefined,
-                    });
-                  }}
-                >
-                  <CloseIcon />
-                </button>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              className="theme-tile add"
-              title={t("theme.uploadBackground")}
-              aria-label={t("theme.uploadBackground")}
-              disabled={uploading}
-              onClick={pickImage}
-            >
-              {uploading ? <span className="spinner" /> : <PlusIcon />}
-            </button>
-          </div>
-          {uploadError ? (
-            <div className="menu-theme-error">{uploadError}</div>
-          ) : null}
+        <div className="menu-section-title" style={{ padding: "4px 10px 4px" }}>
+          {t("sort.by")}
         </div>
+        {sortOptions.map((option) => {
+          const Icon = SORT_ICONS[option.key];
+          const active = sort === option.key;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              role="menuitemradio"
+              aria-checked={active}
+              className={active ? "active" : ""}
+              onClick={() => onSort(option.key)}
+            >
+              <Icon />
+              <span>{option.label}</span>
+              {active ? <CheckIcon className="sort-check" /> : null}
+            </button>
+          );
+        })}
+
+        {isList ? (
+          <>
+            <div className="sep" />
+            <div className="menu-accent-section">
+              <div className="menu-section-title">{t("theme.listAccent")}</div>
+              <div
+                className="menu-accent-grid"
+                role="radiogroup"
+                aria-label={t("theme.listAccent")}
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!theme?.accent}
+                  title={t("theme.listAccentAutoTitle")}
+                  className={`menu-accent-tile none ${
+                    !theme?.accent ? "active" : ""
+                  }`}
+                  onClick={() => applyTheme({ ...theme, accent: undefined })}
+                >
+                  {t("theme.listAccentAuto")}
+                </button>
+                {LIST_ACCENT_COLORS.map((opt) => {
+                  const active =
+                    theme?.accent?.toLowerCase() === opt.hex.toLowerCase();
+                  const label = t(opt.labelKey);
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      aria-label={label}
+                      title={label}
+                      className={`menu-accent-tile ${active ? "active" : ""}`}
+                      style={{ backgroundColor: opt.hex }}
+                      onClick={() =>
+                        applyTheme({
+                          ...theme,
+                          accent: active ? undefined : opt.hex,
+                        })
+                      }
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        ) : null}
 
         {showListActions ? (
           <>
@@ -349,37 +292,6 @@ export function ViewMenu({
           </>
         ) : null}
       </div>
-
-      {sortOpen ? (
-        <div
-          ref={submenuRefs.setFloating}
-          style={floatingStyles}
-          className="menu sort-flyout"
-          role="menu"
-          aria-label={t("sort.by")}
-          {...getFloatingProps()}
-        >
-          <div className="sort-flyout-inner">
-            {sortOptions.map((option) => {
-              const Icon = SORT_ICONS[option.key];
-              const active = sort === option.key;
-              return (
-                <button
-                  key={option.key}
-                  role="menuitemradio"
-                  aria-checked={active}
-                  className={active ? "active" : ""}
-                  onClick={() => onSort(option.key)}
-                >
-                  <Icon />
-                  <span>{option.label}</span>
-                  {active ? <CheckIcon className="sort-check" /> : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

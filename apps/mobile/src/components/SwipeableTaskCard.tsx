@@ -69,6 +69,7 @@ function SwipeActionFade({
 interface SwipeableTaskCardProps {
   task: Task;
   accentColor: string;
+  rowAccent?: string;
   today?: string;
   listName?: string;
   showListName?: boolean;
@@ -87,6 +88,7 @@ interface SwipeableTaskCardProps {
 export const SwipeableTaskCard = memo(function SwipeableTaskCard({
   task,
   accentColor,
+  rowAccent,
   today: todayProp,
   listName,
   showListName,
@@ -453,6 +455,13 @@ export const SwipeableTaskCard = memo(function SwipeableTaskCard({
               backgroundColor: palette.card,
               paddingVertical: palette.cardPaddingV,
             },
+            (task.accentColor ?? rowAccent)
+              ? {
+                  backgroundColor: `${task.accentColor ?? rowAccent}1c`,
+                  borderWidth: 1,
+                  borderColor: `${task.accentColor ?? rowAccent}45`,
+                }
+              : undefined,
             recurringOverdue && {
               borderBottomWidth: 2,
               borderBottomColor: palette.dark ? "#8b6d1f" : "#d99a1e",

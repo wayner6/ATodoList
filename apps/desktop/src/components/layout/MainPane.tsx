@@ -82,6 +82,7 @@ import {
   searchTasks,
   sectionsForView,
   sortTasks,
+  tagCounts,
   tasksForView,
   viewKey,
   type View,
@@ -95,7 +96,9 @@ import {
 import { splitLeadingEmoji } from "@macrohard-todo/core";
 import { QuickAdd } from "../task/QuickAdd";
 import { GlassSelect } from "../ui/GlassSelect";
+import { ArrowUpDown, ListChecks } from "lucide-react";
 import { StarRating } from "../ui/StarRating";
+import { TagGlobe3D } from "../ui/TagGlobe3D";
 import { CalendarView } from "../calendar/CalendarView";
 import {
   WeekTimelinePanel,
@@ -121,6 +124,7 @@ import {
   StarOutlineIcon,
   SunIcon,
   SunriseIcon,
+  TagIcon,
   TrashIcon,
 } from "../ui/icons";
 
@@ -130,6 +134,7 @@ const SMART_TITLE_ICONS = {
   important: StarOutlineIcon,
   planned: CalendarIcon,
   calendar: CalendarDaysIcon,
+  tags: TagIcon,
   all: AllIcon,
   completed: CompletedIcon,
   trash: TrashIcon,
@@ -184,13 +189,45 @@ export function MainPane({
   const [kindTab, setKindTab] = useState<TaskKind>("todo");
   const [batchMode, setBatchMode] = useState(false);
   const [batchIds, setBatchIds] = useState<Set<string>>(() => new Set());
-  const [batchMoveListId, setBatchMoveListId] = useState(DEFAULT_LIST_ID);
+  const [batchMoveOpen, setBatchMoveOpen] = useState(false);
+  const batchMoveRef = useRef<HTMLDivElement | null>(null);
   const isTrash = view.type === "smart" && view.id === "trash";
+  const isTags = view.type === "smart" && view.id === "tags";
+  const [tagViewMode, setTagViewMode] = useState<"wall" | "globe">("wall");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const pendingTagRef = useRef<string | null>(null);
+
+  const allTagItems = useMemo(() => tagCounts(db), [db]);
+
+  const toggleSelectedTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag],
+    );
+  };
 
   useEffect(() => {
     setBatchMode(false);
     setBatchIds(new Set());
+    setBatchMoveOpen(false);
+    if (view.type === "smart" && view.id === "tags") {
+      if (pendingTagRef.current) {
+        setSelectedTags([pendingTagRef.current]);
+        pendingTagRef.current = null;
+      }
+    } else {
+      setSelectedTags([]);
+    }
   }, [view]);
+
+  useEffect(() => {
+    if (!batchMoveOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (batchMoveRef.current?.contains(e.target as Node)) return;
+      setBatchMoveOpen(false);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [batchMoveOpen]);
 
   const toggleBatchId = (id: string) => {
     setBatchIds((prev) => {
@@ -489,10 +526,21 @@ export function MainPane({
       ? formatDateHeader(isoToDate(tomorrowISO()), locale)
       : "";
 
+  const explicitListAccentMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const list of activeLists(db)) {
+      if (list.theme?.accent) {
+        map.set(list.id, list.theme.accent);
+      }
+    }
+    return map;
+  }, [db]);
+
   const rowProps = (task: Task, withListName = view.type === "smart") => ({
     task,
     selected: task.id === selectedTaskId,
     listName: withListName ? listNames.get(task.listId) : undefined,
+    rowAccent: task.accentColor ?? explicitListAccentMap.get(task.listId),
     hideMyDay: isMyDay || isTomorrow,
     onSelect: () => {
       setSkipSuggestAnim(false);
@@ -510,6 +558,14 @@ export function MainPane({
     onToggle: () => toggleComplete(task.id),
     onToggleStar: () => toggleImportance(task.id),
     onSetPriority: (priority: TaskPriority) => setTaskPriority(task.id, priority),
+    onTagClick: (tag: string) => {
+      if (view.type === "smart" && view.id === "tags") {
+        setSelectedTags([tag]);
+      } else {
+        pendingTagRef.current = tag;
+        setView({ type: "smart", id: "tags" });
+      }
+    },
     batchMode,
     batchChecked: batchIds.has(task.id),
     onToggleBatch: () => toggleBatchId(task.id),
@@ -741,14 +797,14 @@ export function MainPane({
       <div className="menu-wrap">
         <button
           className={`icon-btn ${menuOpen ? "active" : ""}`}
-          title={t("desktop.moreActions")}
-          aria-label={t("desktop.moreActions")}
+          title={t("sort.by")}
+          aria-label={t("sort.by")}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <MoreIcon />
+          <ArrowUpDown size={16} strokeWidth={1.7} />
         </button>
         {menuOpen ? (
           <ViewMenu
@@ -786,36 +842,7 @@ export function MainPane({
     </>
   );
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (hasBanner) {
-      root.dataset.hasViewBg = "true";
-      if (theme?.color) {
-        root.style.setProperty("--view-bg", theme.color);
-      } else if (bgUrl) {
-        root.style.setProperty("--view-bg", `url("${bgUrl}") center/cover no-repeat`);
-      } else {
-        root.style.setProperty("--view-bg", themeFallback(theme));
-      }
-    } else {
-      delete root.dataset.hasViewBg;
-      root.style.removeProperty("--view-bg");
-    }
-    return () => {
-      delete root.dataset.hasViewBg;
-      root.style.removeProperty("--view-bg");
-    };
-  }, [hasBanner, theme, bgUrl]);
-
-  const mainStyle = hasBanner
-    ? theme?.color
-      ? ({ "--theme-bg": theme.color } as CSSProperties)
-      : bgUrl
-        ? {
-            backgroundImage: `linear-gradient(180deg, rgba(0,0,0,.28), rgba(0,0,0,0) 150px), url("${bgUrl}")`,
-          }
-        : { background: themeFallback(theme) }
-    : undefined;
+  const mainStyle = undefined;
 
   const accent = themeAccent(theme);
   const accentStyle = accent
@@ -914,25 +941,151 @@ export function MainPane({
               {t("trash.emptyAll")}
             </button>
           ) : null}
-          {!isCalendar && !isTrash ? (
-            <button
-              type="button"
-              className={`header-pill-btn ${batchMode ? "active" : ""}`}
-              onClick={() => {
-                setBatchMode((prev) => {
-                  if (prev) setBatchIds(new Set());
-                  return !prev;
-                });
-              }}
-            >
-              {batchMode ? t("batch.exit") : t("batch.select")}
-            </button>
+          {isTags && allTagItems.length > 0 ? (
+            <div className="tags-mode-seg" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tagViewMode === "wall"}
+                className={`tags-mode-btn ${tagViewMode === "wall" ? "active" : ""}`}
+                onClick={() => setTagViewMode("wall")}
+              >
+                {t("tags.wallMode")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tagViewMode === "globe"}
+                className={`tags-mode-btn ${tagViewMode === "globe" ? "active" : ""}`}
+                onClick={() => setTagViewMode("globe")}
+              >
+                {t("tags.globeMode")}
+              </button>
+            </div>
           ) : null}
-          {!isTrash ? actions : null}
+          {!isCalendar && !isTrash && !isTags ? (
+            batchMode ? (
+              <button
+                type="button"
+                className="header-pill-btn active"
+                onClick={() => {
+                  setBatchMode(false);
+                  setBatchIds(new Set());
+                }}
+              >
+                {t("batch.exit")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="icon-btn"
+                title={t("batch.select")}
+                aria-label={t("batch.select")}
+                onClick={() => setBatchMode(true)}
+              >
+                <ListChecks size={17} strokeWidth={1.7} />
+              </button>
+            )
+          ) : null}
+          {!isTrash && !isTags ? actions : null}
         </div>
       </div>
 
-      {isTrash ? (
+      {isTags ? (
+        <div className="task-scroll">
+          {allTagItems.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-title">{t("tags.empty")}</div>
+              <div className="empty-sub">{t("tags.emptyHint")}</div>
+            </div>
+          ) : (
+            <>
+              <div className="tags-panel">
+                {tagViewMode === "globe" ? (
+                  <TagGlobe3D
+                    tags={allTagItems}
+                    selectedTags={selectedTags}
+                    onToggleTag={toggleSelectedTag}
+                    hint={t("tags.globeHint")}
+                  />
+                ) : (
+                  <div className="tags-wall">
+                    <button
+                      type="button"
+                      className={`tag-wall-pill ${selectedTags.length === 0 ? "active" : ""}`}
+                      onClick={() => setSelectedTags([])}
+                    >
+                      <span>{t("tags.all")}</span>
+                      <span className="tag-wall-count">{visible.length}</span>
+                    </button>
+                    {allTagItems.map((item) => {
+                      const active = selectedTags.includes(item.tag);
+                      return (
+                        <button
+                          key={item.tag}
+                          type="button"
+                          className={`tag-wall-pill ${active ? "active" : ""}`}
+                          onClick={() => toggleSelectedTag(item.tag)}
+                        >
+                          <span>#{item.tag}</span>
+                          <span className="tag-wall-count">{item.count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {selectedTags.length > 0 ? (
+                  <div className="tags-active-bar">
+                    <div className="tags-active-chips">
+                      {selectedTags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          className="tag-wall-pill active"
+                          onClick={() => toggleSelectedTag(tag)}
+                        >
+                          <span>#{tag}</span>
+                          <span aria-hidden>×</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="tags-clear-btn"
+                      onClick={() => setSelectedTags([])}
+                    >
+                      {t("tags.clearFilter")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              {(() => {
+                const filtered =
+                  selectedTags.length === 0
+                    ? visible
+                    : visible.filter((task) =>
+                        selectedTags.every((tag) => task.tags?.includes(tag)),
+                      );
+                if (filtered.length === 0) {
+                  return (
+                    <div className="empty-state">
+                      <div className="empty-title">{t("tags.empty")}</div>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="task-list">
+                    {filtered.map((task) => (
+                      <TaskRow key={task.id} {...rowProps(task, true)} />
+                    ))}
+                  </div>
+                );
+              })()}
+            </>
+          )}
+        </div>
+      ) : isTrash ? (
         <div className="task-scroll">
           {visible.length === 0 ? (
             <div className="empty-state">
@@ -1352,27 +1505,34 @@ export function MainPane({
                       compact
                     />
                   </div>
-                  <div className="batch-bar-move">
-                    <GlassSelect
-                      value={batchMoveListId}
-                      ariaLabel={t("batch.move")}
-                      options={activeLists(db).map((l) => ({
-                        value: l.id,
-                        label: displayListName(l, locale),
-                      }))}
-                      onChange={(v) => setBatchMoveListId(v)}
-                    />
+                  <div className="batch-bar-move" ref={batchMoveRef}>
                     <button
                       type="button"
-                      className="batch-bar-btn"
+                      className={`batch-bar-btn ${batchMoveOpen ? "active" : ""}`}
                       disabled={batchIds.size === 0}
-                      onClick={() => {
-                        batchMoveToList([...batchIds], batchMoveListId);
-                        setBatchIds(new Set());
-                      }}
+                      onClick={() => setBatchMoveOpen((v) => !v)}
                     >
                       {t("batch.move")}
                     </button>
+                    {batchMoveOpen ? (
+                      <div className="batch-move-menu" role="menu">
+                        {activeLists(db).map((l) => (
+                          <button
+                            key={l.id}
+                            type="button"
+                            role="menuitem"
+                            className="batch-move-item"
+                            onClick={() => {
+                              batchMoveToList([...batchIds], l.id);
+                              setBatchIds(new Set());
+                              setBatchMoveOpen(false);
+                            }}
+                          >
+                            {displayListName(l, locale)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                   <button
                     type="button"

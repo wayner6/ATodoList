@@ -42,11 +42,13 @@ export interface TaskRowProps {
   task: Task;
   selected: boolean;
   listName?: string;
+  rowAccent?: string;
   hideMyDay?: boolean;
   onSelect: () => void;
   onToggle: () => void;
   onToggleStar: () => void;
   onSetPriority?: (priority: TaskPriority) => void;
+  onTagClick?: (tag: string) => void;
   batchMode?: boolean;
   batchChecked?: boolean;
   onToggleBatch?: () => void;
@@ -62,11 +64,13 @@ export function TaskRow({
   task,
   selected,
   listName,
+  rowAccent,
   hideMyDay,
   onSelect,
   onToggle,
   onToggleStar,
   onSetPriority,
+  onTagClick,
   batchMode,
   batchChecked,
   onToggleBatch,
@@ -234,13 +238,39 @@ export function TaskRow({
       ),
     });
   }
+  if (task.tags && task.tags.length > 0) {
+    for (const tag of task.tags) {
+      meta.push({
+        key: `tag:${tag}`,
+        node: (
+          <button
+            type="button"
+            className="row-tag-chip"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onTagClick?.(tag);
+            }}
+          >
+            #{tag}
+          </button>
+        ),
+      });
+    }
+  }
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      style={
+        rowAccent
+          ? ({ ...style, "--row-accent": rowAccent } as CSSProperties)
+          : style
+      }
       {...(rowDragProps ?? {})}
       className={`task-row ${selected || batchChecked ? "selected" : ""} ${
+        rowAccent ? "has-accent-color" : ""
+      } ${
         isDragging ? "dragging" : ""
       } ${rowDragProps ? "planner-draggable" : ""} ${
         overdueRecurring ? "overdue-recurring" : ""
@@ -271,27 +301,29 @@ export function TaskRow({
           <span style={{ letterSpacing: -3, fontSize: 13 }}>⋮⋮</span>
         </div>
       ) : null}
-      {isEvent ? (
-        <span className="task-event-icon" aria-hidden>
-          {isPastEvent ? (
-            <CalendarCheckIcon strokeWidth={1.6} />
-          ) : (
-            <CalendarIcon strokeWidth={1.6} />
-          )}
-        </span>
-      ) : (
-        <button
-          className={`checkbox ${task.completed ? "checked" : ""}`}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggle();
-          }}
-          aria-label={task.completed ? t("task.uncomplete") : t("task.complete")}
-        >
-          <CheckIcon />
-        </button>
-      )}
+      {!batchMode ? (
+        isEvent ? (
+          <span className="task-event-icon" aria-hidden>
+            {isPastEvent ? (
+              <CalendarCheckIcon strokeWidth={1.6} />
+            ) : (
+              <CalendarIcon strokeWidth={1.6} />
+            )}
+          </span>
+        ) : (
+          <button
+            className={`checkbox ${task.completed ? "checked" : ""}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+            aria-label={task.completed ? t("task.uncomplete") : t("task.complete")}
+          >
+            <CheckIcon />
+          </button>
+        )
+      ) : null}
       <div className="task-main">
         <div
           className={`task-title ${

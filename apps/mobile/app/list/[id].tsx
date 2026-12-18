@@ -61,6 +61,7 @@ import {
   smartThemeKey,
   sortTasks,
   splitLeadingEmoji,
+  tagCounts,
   tasksForView,
   themeAccent,
   todayISO,
@@ -106,6 +107,7 @@ const SMART_TITLE_KEYS: Record<SmartViewId, MessageKey> = {
   important: "view.important",
   planned: "view.planned",
   calendar: "view.calendar",
+  tags: "view.tags",
   all: "view.all",
   completed: "view.completed",
   trash: "view.trash",
@@ -155,6 +157,12 @@ const SMART_DEFAULT_GRADIENTS: Record<
     light: false,
     accent: "#b8486c",
     darkAccent: "#df8fa8",
+  },
+  tags: {
+    colors: ["#8b5cf6", "#7c3aed", "#6d28d9"],
+    light: false,
+    accent: "#7c3aed",
+    darkAccent: "#a78bfa",
   },
   completed: {
     colors: ["#8797a5", "#7a8a99", "#6c7c8a"],
@@ -401,6 +409,14 @@ export default function TaskListScreen() {
   const isTomorrow = view.type === "smart" && view.id === "tomorrow";
   const isCalendar = view.type === "smart" && view.id === "calendar";
   const isTrash = view.type === "smart" && view.id === "trash";
+  const isTags = view.type === "smart" && view.id === "tags";
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const allTagItems = useMemo(() => tagCounts(db), [db]);
+  const toggleSelectedTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag],
+    );
+  };
   const supportsKindSwitch = false;
   void viewSupportsKindSwitch;
   const isEventTab = supportsKindSwitch && kindTab === "event";
@@ -642,12 +658,23 @@ export default function TaskListScreen() {
   const showListName = view.type === "smart" && view.id !== "all";
   const showMyDay = !isMyDay && !isTomorrow;
 
+  const explicitListAccentMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const l of db.lists) {
+      if (!l.deletedAt && l.theme?.accent) {
+        map.set(l.id, l.theme.accent);
+      }
+    }
+    return map;
+  }, [db.lists]);
+
   const renderDraggableCard = useCallback(
     (task: Task) => (
       <SwipeableTaskCard
         key={task.id}
         task={task}
         accentColor={visual.accent}
+        rowAccent={task.accentColor ?? explicitListAccentMap.get(task.listId)}
         today={today}
         listName={listNames.get(task.listId)}
         showListName={showListName}
@@ -974,6 +1001,9 @@ export default function TaskListScreen() {
         <SwipeableTaskCard
           task={item.task}
           accentColor={visual.accent}
+          rowAccent={
+            item.task.accentColor ?? explicitListAccentMap.get(item.task.listId)
+          }
           today={today}
           listName={listNames.get(item.task.listId)}
           showListName={showListName}
@@ -1403,9 +1433,90 @@ export default function TaskListScreen() {
         </>
       ) : null}
 
-      {/* 虚拟化任务列表 / 日历视图 / 回收站 */}
+      {/* 虚拟化任务列表 / 日历视图 / 标签 / 回收站 */}
       <View style={styles.listWrap}>
-        {isTrash ? (
+        {isTags ? (
+          <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
+            {allTagItems.length === 0 ? (
+              <View style={{ alignItems: "center", paddingTop: 64, gap: 8 }}>
+                <Text style={{ fontSize: 16, fontWeight: "600", color: palette.text }}>
+                  {t("tags.empty")}
+                </Text>
+                <Text style={{ fontSize: 13, color: palette.textSecondary, textAlign: "center" }}>
+                  {t("tags.emptyHint")}
+                </Text>
+              </View>
+            ) : (
+              <>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    padding: 12,
+                    marginBottom: 12,
+                    borderRadius: 16,
+                    backgroundColor: palette.card,
+                    borderWidth: 1,
+                    borderColor: palette.glassCardBorder,
+                  }}
+                >
+                  <Pressable
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 999,
+                      backgroundColor:
+                        selectedTags.length === 0 ? palette.accent : palette.bgGrouped,
+                    }}
+                    onPress={() => setSelectedTags([])}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: "600",
+                        color: selectedTags.length === 0 ? "#ffffff" : palette.text,
+                      }}
+                    >
+                      {t("tags.all")} ({tasks.length})
+                    </Text>
+                  </Pressable>
+                  {allTagItems.map((item) => {
+                    const active = selectedTags.includes(item.tag);
+                    return (
+                      <Pressable
+                        key={item.tag}
+                        style={{
+                          paddingHorizontal: 12,
+                          paddingVertical: 6,
+                          borderRadius: 999,
+                          backgroundColor: active ? palette.accent : palette.bgGrouped,
+                        }}
+                        onPress={() => toggleSelectedTag(item.tag)}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: "500",
+                            color: active ? "#ffffff" : palette.text,
+                          }}
+                        >
+                          #{item.tag} ({item.count})
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {(selectedTags.length === 0
+                  ? tasks
+                  : tasks.filter((task) =>
+                      selectedTags.every((tag) => task.tags?.includes(tag)),
+                    )
+                ).map((task) => renderDraggableCard(task))}
+              </>
+            )}
+          </ScrollView>
+        ) : isTrash ? (
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
             {tasks.length === 0 ? (
               <View style={{ alignItems: "center", paddingTop: 64, gap: 8 }}>

@@ -8,7 +8,6 @@ import {
   type DB,
   type Task,
 } from "./model";
-import { isTaskInMyDay, myDayOptionsFromSettings } from "./views";
 import {
   formatTaskScheduleLabel,
   isEventTask,
@@ -119,8 +118,7 @@ export function computeAppBadgeCount(
   const today = options?.today ?? todayISO();
   const incomplete = activeTasks(db).filter((task) => !task.completed);
   if (mode === "myday") {
-    const myDayOpts = myDayOptionsFromSettings(db.settings);
-    return incomplete.filter((task) => isTaskInMyDay(task, today, myDayOpts)).length;
+    return incomplete.filter((task) => !isEventTask(task)).length;
   }
   return incomplete.filter(
     (task) =>

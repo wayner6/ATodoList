@@ -30,6 +30,7 @@ import {
   Star,
   Sun,
   Sunrise,
+  Tag,
   Trash2,
   X,
 } from "lucide-react-native";
@@ -416,6 +417,23 @@ export default function ListsHomeScreen() {
           {(counts.important ?? 0) > 0 ? (
             <Text style={[styles.countText, { color: palette.textMuted }]}>
               {counts.important}
+            </Text>
+          ) : null}
+        </Pressable>
+
+        <Pressable
+          style={styles.navRow}
+          onPress={() => router.push("/list/smart:tags")}
+        >
+          <View style={styles.navLeft}>
+            <Tag size={21} color="#8b5cf6" />
+            <Text style={[styles.navLabel, { color: palette.text }]}>
+              {t("view.tags")}
+            </Text>
+          </View>
+          {(counts.tags ?? 0) > 0 ? (
+            <Text style={[styles.countText, { color: palette.textMuted }]}>
+              {counts.tags}
             </Text>
           ) : null}
         </Pressable>

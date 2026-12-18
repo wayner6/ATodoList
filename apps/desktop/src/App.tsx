@@ -77,6 +77,7 @@ export default function App() {
   const ready = useStore((s) => s.ready);
   const db = useStore((s) => s.db);
   const settingsOpen = useStore((s) => s.settingsOpen);
+  const closeSettings = useStore((s) => s.closeSettings);
   const dialog = useStore((s) => s.dialog);
   const view = useStore((s) => s.view);
   const selectedTaskId = useStore((s) => s.selectedTaskId);
@@ -917,50 +918,56 @@ export default function App() {
       <div
         className={`app-shell ${sidebarOpen ? "sidebar-open" : ""} ${
           sidebarCollapsed ? "sidebar-collapsed" : ""
-        } ${sidebarResizing ? "sidebar-resizing" : ""} ${
-          settingsOpen ? "settings-mode" : ""
-        }`}
+        } ${sidebarResizing ? "sidebar-resizing" : ""}`}
         style={
           {
             "--sidebar-w": `${sidebarCollapsed ? SIDEBAR_RAIL_WIDTH : sidebarWidth}px`,
           } as CSSProperties
         }
       >
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onExpand={() => updateSettings({ sidebarCollapsed: false })}
+        />
+        {narrow && sidebarOpen ? (
+          <div
+            className="sidebar-scrim"
+            aria-hidden
+            onClick={() => setSidebarOpen(false)}
+          />
+        ) : null}
+        {sidebarCollapsed ? null : (
+          <div
+            className="sidebar-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-valuemin={200}
+            aria-valuemax={420}
+            aria-valuenow={Math.round(sidebarWidth)}
+            title={t("desktop.sidebarResizeTitle")}
+            onPointerDown={startSidebarResize}
+            onDoubleClick={resetSidebarWidth}
+          />
+        )}
+        <MainPane
+          onOpenSidebar={() => setSidebarOpen(true)}
+          narrow={narrow}
+        />
+        {selectedTaskId ? <TaskDetail /> : null}
+
       {settingsOpen ? (
-        <SettingsPage />
-      ) : (
-        <>
-          <Sidebar
-            collapsed={sidebarCollapsed}
-            onExpand={() => updateSettings({ sidebarCollapsed: false })}
-          />
-          {narrow && sidebarOpen ? (
-            <div
-              className="sidebar-scrim"
-              aria-hidden
-              onClick={() => setSidebarOpen(false)}
-            />
-          ) : null}
-          {sidebarCollapsed ? null : (
-            <div
-              className="sidebar-resizer"
-              role="separator"
-              aria-orientation="vertical"
-              aria-valuemin={200}
-              aria-valuemax={420}
-              aria-valuenow={Math.round(sidebarWidth)}
-              title={t("desktop.sidebarResizeTitle")}
-              onPointerDown={startSidebarResize}
-              onDoubleClick={resetSidebarWidth}
-            />
-          )}
-          <MainPane
-            onOpenSidebar={() => setSidebarOpen(true)}
-            narrow={narrow}
-          />
-          {selectedTaskId ? <TaskDetail /> : null}
-        </>
-      )}
+        <div
+          className="settings-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("settings.title")}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeSettings();
+          }}
+        >
+          <SettingsPage />
+        </div>
+      ) : null}
 
       {dialog === "sync" ? <SyncDialog /> : null}
       {dialog === "agent" ? <AgentBridgeDialog /> : null}
