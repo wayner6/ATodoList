@@ -516,6 +516,7 @@ export const zhCN = {
   "updater.checkFailed": "检查更新失败：{err}",
   "updater.downloadFailed": "下载或校验失败：{err}",
   "updater.mobileDownloadApk": "下载 APK",
+  "updater.mobileDownloadIpa": "下载 IPA",
   "settings.githubRepo": "GitHub 仓库",
   "settings.changelog": "更新日志",
   "settings.bugReport": "问题反馈",

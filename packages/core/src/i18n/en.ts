@@ -518,6 +518,7 @@ export const en: MessageDictionary = {
   "updater.checkFailed": "Update check failed: {err}",
   "updater.downloadFailed": "Download or verification failed: {err}",
   "updater.mobileDownloadApk": "Download APK",
+  "updater.mobileDownloadIpa": "Download IPA",
   "settings.githubRepo": "GitHub Repo",
   "settings.changelog": "Changelog",
   "settings.bugReport": "Report Bug",

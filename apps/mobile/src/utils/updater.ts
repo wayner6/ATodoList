@@ -6,6 +6,7 @@ import {
   extractReleaseNotes,
   isUpdateAvailable,
   parseGitHubRelease,
+  resolveUpdateMirrorUrl,
   selectReleaseAsset,
   type MessageKey,
   type ReleaseAsset,
@@ -25,6 +26,7 @@ export interface MobileUpdateCheckResult {
 export async function checkForMobileUpdate(
   mirrorUrl?: string,
 ): Promise<MobileUpdateCheckResult> {
+  const effectiveMirror = resolveUpdateMirrorUrl(mirrorUrl);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
   const headers = {
@@ -33,23 +35,30 @@ export async function checkForMobileUpdate(
   };
   try {
     let resp: Response;
-    try {
+    if (effectiveMirror) {
+      // 优先走内置加速源（国内无需等待直连超时），失败时再回退直连 GitHub API
+      try {
+        resp = await fetch(
+          applyUpdateMirror(GITHUB_LATEST_RELEASE_API, effectiveMirror),
+          { signal: controller.signal, headers },
+        );
+        if (!resp.ok) {
+          resp = await fetch(GITHUB_LATEST_RELEASE_API, {
+            signal: controller.signal,
+            headers,
+          });
+        }
+      } catch {
+        resp = await fetch(GITHUB_LATEST_RELEASE_API, {
+          signal: controller.signal,
+          headers,
+        });
+      }
+    } else {
       resp = await fetch(GITHUB_LATEST_RELEASE_API, {
         signal: controller.signal,
         headers,
       });
-      if (!resp.ok && mirrorUrl) {
-        resp = await fetch(
-          applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
-          { signal: controller.signal, headers },
-        );
-      }
-    } catch (directErr) {
-      if (!mirrorUrl) throw directErr;
-      resp = await fetch(
-        applyUpdateMirror(GITHUB_LATEST_RELEASE_API, mirrorUrl),
-        { signal: controller.signal, headers },
-      );
     }
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status}`);
@@ -95,16 +104,18 @@ export function showMobileUpdateAlert(
     latest: info.release.version,
   })}\n\n${summary}`;
 
-  const isAndroidApk =
-    Platform.OS === "android" && Boolean(info.recommendedAsset?.downloadUrl);
-  const rawPrimaryUrl = isAndroidApk
+  const effectiveMirror = resolveUpdateMirrorUrl(mirrorUrl);
+  const hasDirectPackage = Boolean(info.recommendedAsset?.downloadUrl);
+  const rawPrimaryUrl = hasDirectPackage
     ? info.recommendedAsset!.downloadUrl
     : info.release.htmlUrl;
-  const primaryUrl = isAndroidApk
-    ? applyUpdateMirror(rawPrimaryUrl, mirrorUrl)
+  const primaryUrl = hasDirectPackage
+    ? applyUpdateMirror(rawPrimaryUrl, effectiveMirror)
     : rawPrimaryUrl;
-  const primaryLabel = isAndroidApk
-    ? t("updater.mobileDownloadApk")
+  const primaryLabel = hasDirectPackage
+    ? Platform.OS === "ios"
+      ? t("updater.mobileDownloadIpa")
+      : t("updater.mobileDownloadApk")
     : t("updater.openRelease");
 
   Alert.alert(
