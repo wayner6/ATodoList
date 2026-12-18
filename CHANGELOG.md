@@ -5,6 +5,19 @@ All notable changes to **DoLaToDo** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.2] - 2026-12-18
+
+全平台切换至国内可直连的专属更新加速源（`https://update.wayner6.top/`），iOS 26+ 原生适配苹果液态玻璃（Liquid Glass），全面升级 Android 现代圆角弹窗并彻底消除安卓自适应图标白边。
+
+### Added
+- **iOS 26 原生液态玻璃（Liquid Glass）**：移动端接入官方 `expo-glass-effect`（`UIGlassEffect`），为底部悬浮「添加待办」胶囊与展开输入栏、顶部菜单按钮、底部选项弹层与首页底栏启用真实液态玻璃折射与触摸流光交互（自动跟随深浅主题，旧版 iOS 与 Android 平滑降级）。
+- **Android 现代圆角弹窗体系**：新增全局 `AppAlertHost` 接管 Android 端全部 33 处 `Alert.alert`，彻底替换复古直角灰框弹窗，统一为 24px 圆角现代卡片与彩色胶囊按钮（iOS 保留系统原生弹窗）。
+- **Vercel Edge 专属更新代理**：内置 `deploy/update-proxy` 边缘代理，支持流式大文件下载、5 分钟版本 API 缓存与仓库级防盗链。
+
+### Changed & Fixed
+- **全平台切换国内直连更新源**：内置默认加速源更新为 `https://update.wayner6.top/`，Windows / macOS / Linux / Android / iOS 均优先通过加速源检查更新与直接下载安装包（iOS 现也直接走加速下载 `.ipa`），失败时自动回退直连 GitHub。
+- **消除 Android 应用图标白边**：重绘满幅哆啦蓝渐变 `adaptive-icon.png`（主体与红项圈适配安卓安全区）并将 `adaptiveIcon.backgroundColor` 改为 `#0095E8`。
+
 ## [0.7.1] - 2026-12-18
 
 优化全平台长文本添加待办自动换行体验，新增设置内手动清理本地自动备份（单条删除与一键清空），精简 Windows / Linux 无效的应用图标角标与小组件「夜间自动」主题，并在常规默认启动页中新增「优先级」与「标签」。

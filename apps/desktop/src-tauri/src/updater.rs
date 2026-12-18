@@ -269,50 +269,50 @@ pub async fn check_latest_release(mirror_url: Option<String>) -> Result<serde_js
     let mirror_host = extract_mirror_host(mirror_url.as_deref())?;
     let client = build_http_client(15, mirror_host)?;
 
-    // 优先直连 GitHub API（避免边缘节点共享 IP 触发 60次/小时限流），失败时自动回退到加速源
-    let direct_attempt = client
-        .get(LATEST_RELEASE_URL)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await;
+    // 优先走内置加速源（带边缘缓存，国内无需等待直连超时），失败时自动回退直连 GitHub API
+    let mirror_base = mirror_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
 
-    let resp = match direct_attempt {
-        Ok(r) if r.status().is_success() => r,
-        direct_err => {
-            if let Some(base) = mirror_url
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-            {
-                let normalized = if base.ends_with('/') {
-                    base.to_string()
-                } else {
-                    format!("{base}/")
-                };
-                let fallback_url = format!("{normalized}{LATEST_RELEASE_URL}");
-                client
-                    .get(&fallback_url)
-                    .header("Accept", "application/vnd.github+json")
-                    .send()
-                    .await
-                    .map_err(|e| {
-                        format!(
-                            "{}: {e}",
-                            msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
-                        )
-                    })?
-            } else {
-                match direct_err {
-                    Ok(r) => r,
-                    Err(e) => {
-                        return Err(format!(
-                            "{}: {e}",
-                            msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
-                        ));
-                    }
-                }
-            }
+    let resp = if let Some(base) = mirror_base {
+        let normalized = if base.ends_with('/') {
+            base.to_string()
+        } else {
+            format!("{base}/")
+        };
+        let proxied_url = format!("{normalized}{LATEST_RELEASE_URL}");
+        match client
+            .get(&proxied_url)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+        {
+            Ok(r) if r.status().is_success() => r,
+            _ => client
+                .get(LATEST_RELEASE_URL)
+                .header("Accept", "application/vnd.github+json")
+                .send()
+                .await
+                .map_err(|e| {
+                    format!(
+                        "{}: {e}",
+                        msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
+                    )
+                })?,
         }
+    } else {
+        client
+            .get(LATEST_RELEASE_URL)
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .await
+            .map_err(|e| {
+                format!(
+                    "{}: {e}",
+                    msg("无法连接 GitHub 检查更新", "Failed to reach GitHub")
+                )
+            })?
     };
 
     if !resp.status().is_success() {

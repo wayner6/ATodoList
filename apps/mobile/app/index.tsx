@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LiquidGlassSurface } from "../src/components/LiquidGlassSurface";
 import {
   AlertTriangle,
   Calendar,
@@ -493,12 +494,13 @@ export default function ListsHomeScreen() {
       </ScrollView>
 
       {/* 固定底部操作栏：+ 新建列表 | 新建分组 */}
-      <View
+      <LiquidGlassSurface
+        glassStyle="regular"
+        fallbackBackgroundColor={palette.bg}
         style={[
           styles.bottomBar,
           {
             borderTopColor: palette.border,
-            backgroundColor: palette.bg,
             paddingBottom: Math.max(insets.bottom, 12),
           },
         ]}
@@ -529,7 +531,7 @@ export default function ListsHomeScreen() {
         >
           <FolderPlus size={22} color={palette.accent} />
         </Pressable>
-      </View>
+      </LiquidGlassSurface>
 
       {/* 分组右侧 ••• 管理菜单 */}
       <ActionSheet

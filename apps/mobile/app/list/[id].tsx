@@ -26,6 +26,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  LiquidGlassSurface,
+  supportsLiquidGlass,
+} from "../../src/components/LiquidGlassSurface";
+import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -1176,14 +1180,24 @@ export default function TaskListScreen() {
               </Pressable>
             ) : null}
             {!isTrash ? (
-              <Pressable
-                style={styles.headerIconBtn}
-                onPress={() => setMenuOpen(true)}
-                hitSlop={10}
-                accessibilityLabel={t("list.options")}
+              <LiquidGlassSurface
+                interactive
+                glassStyle="regular"
+                style={
+                  supportsLiquidGlass()
+                    ? { borderRadius: 18, overflow: "hidden" }
+                    : undefined
+                }
               >
-                <MoreHorizontal size={22} color={headerFg} />
-              </Pressable>
+                <Pressable
+                  style={styles.headerIconBtn}
+                  onPress={() => setMenuOpen(true)}
+                  hitSlop={10}
+                  accessibilityLabel={t("list.options")}
+                >
+                  <MoreHorizontal size={22} color={headerFg} />
+                </Pressable>
+              </LiquidGlassSurface>
             ) : null}
           </View>
         )}

@@ -14,6 +14,7 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LiquidGlassSurface } from "./LiquidGlassSurface";
 import {
   ArrowUpDown,
   Check,
@@ -269,16 +270,21 @@ export function ViewMenuSheet({
     >
       <Pressable style={styles.backdrop} onPress={closeAll}>
         <Pressable
-          style={[
-            styles.sheet,
-            {
-              backgroundColor: palette.card,
-              paddingBottom: insets.bottom + 24,
-              maxHeight: Math.round(windowHeight * 0.75),
-            },
-          ]}
+          style={{ width: "100%" }}
           onPress={(e) => e.stopPropagation()}
         >
+          <LiquidGlassSurface
+            glassStyle="regular"
+            fallbackBackgroundColor={palette.card}
+            style={[
+              styles.sheet,
+              {
+                paddingBottom: insets.bottom + 24,
+                maxHeight: Math.round(windowHeight * 0.75),
+                overflow: "hidden",
+              },
+            ]}
+          >
           <View style={[styles.handle, { backgroundColor: palette.border }]} />
           <View style={styles.headerRow}>
             {mode !== "main" && initialMode === "main" ? (
@@ -560,6 +566,7 @@ export function ViewMenuSheet({
               ) : null}
             </ScrollView>
           )}
+          </LiquidGlassSurface>
         </Pressable>
       </Pressable>
     </Modal>

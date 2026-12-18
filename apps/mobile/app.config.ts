@@ -5,7 +5,7 @@ const APP_GROUP = "group.com.macrohardtodo.app";
 const config: ExpoConfig = {
   name: "DoLaToDo",
   slug: "macrohard-todo",
-  version: "0.7.1",
+  version: "0.7.2",
   orientation: "portrait",
   scheme: "macrohardtodo",
   userInterfaceStyle: "automatic",
@@ -27,7 +27,7 @@ const config: ExpoConfig = {
     softwareKeyboardLayoutMode: "resize",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#ffffff",
+      backgroundColor: "#0095E8",
     },
     permissions: ["POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM"],
   },

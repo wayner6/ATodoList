@@ -20,6 +20,7 @@ import {
 import { syncBackgroundRegistration } from "../src/sync/backgroundSync";
 import { useMobileStore } from "../src/store/useMobileStore";
 import { usePalette } from "../src/theme/colors";
+import { AppAlertHost } from "../src/components/AppAlertHost";
 import {
   checkForMobileUpdate,
   showMobileUpdateAlert,
@@ -204,6 +205,7 @@ export default function RootLayout() {
             }}
           />
         </Stack>
+        <AppAlertHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

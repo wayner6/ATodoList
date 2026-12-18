@@ -5,8 +5,7 @@ export const GITHUB_REPO_NAME = "DoLaToDo";
 export const GITHUB_LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases/latest`;
 export const GITHUB_RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases`;
 export const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
-export const DEFAULT_UPDATE_MIRROR_URL =
-  "https://atodolist-update.wayne3602.workers.dev/";
+export const DEFAULT_UPDATE_MIRROR_URL = "https://update.wayner6.top/";
 
 /** 解析实际生效的镜像前缀：默认及留空均使用内置加速源，仅 `"direct"` 表示强制直连 */
 export function resolveUpdateMirrorUrl(setting?: string): string | undefined {

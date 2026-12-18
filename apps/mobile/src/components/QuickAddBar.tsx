@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LiquidGlassSurface, supportsLiquidGlass } from "./LiquidGlassSurface";
 import {
   ArrowUp,
   Bell,
@@ -323,11 +324,12 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
     return (
       <>
         {open ? (
-          <View
+          <LiquidGlassSurface
+            glassStyle="regular"
+            fallbackBackgroundColor={palette.card}
             style={[
               styles.composerSheet,
               {
-                backgroundColor: palette.card,
                 borderTopColor: palette.border,
                 paddingBottom: keyboardVisible
                   ? 12
@@ -593,7 +595,7 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
                 </View>
               ) : null}
             </View>
-          </View>
+          </LiquidGlassSurface>
         ) : hideClosedBar ? null : (
           <View
             style={[
@@ -601,17 +603,28 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
               { paddingBottom: Math.max(insets.bottom, 12) },
             ]}
           >
-            <Pressable
-              style={[styles.addBar, { backgroundColor: addBarBg }]}
-              onPress={() => onOpenChange(true)}
+            <LiquidGlassSurface
+              interactive
+              glassStyle="regular"
+              fallbackBackgroundColor={addBarBg}
+              style={
+                supportsLiquidGlass()
+                  ? styles.addBarGlassWrap
+                  : { borderRadius: 12, overflow: "hidden" }
+              }
             >
-              <Plus size={22} color={headerFg} />
-              <Text style={[styles.addBarPlaceholder, { color: headerFg }]}>
-                {quickKind === "event"
-                  ? t("task.addEventPlaceholder")
-                  : t("task.addPlaceholder")}
-              </Text>
-            </Pressable>
+              <Pressable
+                style={styles.addBar}
+                onPress={() => onOpenChange(true)}
+              >
+                <Plus size={22} color={headerFg} />
+                <Text style={[styles.addBarPlaceholder, { color: headerFg }]}>
+                  {quickKind === "event"
+                    ? t("task.addEventPlaceholder")
+                    : t("task.addPlaceholder")}
+                </Text>
+              </Pressable>
+            </LiquidGlassSurface>
           </View>
         )}
 
@@ -665,6 +678,10 @@ const styles = StyleSheet.create({
   addBarWrap: {
     paddingHorizontal: 10,
     paddingTop: 6,
+  },
+  addBarGlassWrap: {
+    borderRadius: 24,
+    overflow: "hidden",
   },
   addBar: {
     flexDirection: "row",
