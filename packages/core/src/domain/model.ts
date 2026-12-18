@@ -395,33 +395,24 @@ export function matchDesktopWidgetSizePreset(
   return "custom";
 }
 
-/** PC 桌面小组件主题模式：跟随应用 / 浅色 / 深色 / 夜间自动（19:00–07:00 深色） */
-export type DesktopWidgetThemeMode = "follow" | "light" | "dark" | "night";
+/** PC 桌面小组件主题模式：跟随应用 / 浅色 / 深色 */
+export type DesktopWidgetThemeMode = "follow" | "light" | "dark";
 
 export function isValidDesktopWidgetThemeMode(
   value: unknown,
 ): value is DesktopWidgetThemeMode {
-  return (
-    value === "follow" ||
-    value === "light" ||
-    value === "dark" ||
-    value === "night"
-  );
+  return value === "follow" || value === "light" || value === "dark";
 }
 
 export type ResolvedTheme = "light" | "dark";
 
-/** 解析小组件最终主题；night 模式下 19:00–07:00 使用深色 */
+/** 解析小组件最终主题 */
 export function resolveDesktopWidgetTheme(
   themeMode: DesktopWidgetThemeMode,
   appTheme: ResolvedTheme,
-  now: Date = new Date(),
+  _now: Date = new Date(),
 ): ResolvedTheme {
   if (themeMode === "light" || themeMode === "dark") return themeMode;
-  if (themeMode === "night") {
-    const hour = now.getHours();
-    return hour >= 19 || hour < 7 ? "dark" : "light";
-  }
   return appTheme;
 }
 
@@ -567,7 +558,14 @@ export type AccentColorPreset =
   | "teal";
 export type FontSizePreset = "small" | "medium" | "large";
 export type CloseBehavior = "tray" | "quit";
-export type StartupViewMode = "myday" | "planned" | "calendar" | "all" | "last";
+export type StartupViewMode =
+  | "myday"
+  | "planned"
+  | "calendar"
+  | "all"
+  | "important"
+  | "tags"
+  | "last";
 
 export interface Settings {
   theme: "light" | "dark" | "system";

@@ -112,6 +112,8 @@ export const api = {
       "list_backups",
     ),
   readBackup: (name: string) => invoke<string>("read_backup", { name }),
+  deleteBackup: (name: string) => invoke<void>("delete_backup", { name }),
+  clearBackups: () => invoke<number>("clear_backups"),
 
   attachmentAdd: (srcPath: string) =>
     invoke<Attachment>("attachment_add", { srcPath }),

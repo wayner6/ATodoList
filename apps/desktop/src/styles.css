@@ -1735,7 +1735,7 @@ select {
 }
 .quick-add-editing {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   flex: 1;
   min-width: 0;
@@ -1744,6 +1744,7 @@ select {
 .quick-add-editing .quick-add-event-icon {
   pointer-events: none;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 .quick-add .plus {
   color: var(--text-secondary);
@@ -1752,15 +1753,29 @@ select {
   justify-content: center;
   width: 20px;
 }
-.quick-add input {
+.quick-add input,
+.quick-add textarea {
   flex: 1;
+  min-width: 0;
   font-size: 14px;
+  line-height: 1.45;
   padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  resize: none;
+  overflow-y: auto;
+  max-height: 160px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
-.quick-add input::placeholder {
+.quick-add input::placeholder,
+.quick-add textarea::placeholder {
   color: var(--text-tertiary);
 }
 .quick-add input:focus-visible,
+.quick-add textarea:focus-visible,
 .step-input:focus-visible,
 .add-step-row input:focus-visible,
 .detail-title:focus-visible,
@@ -6934,6 +6949,14 @@ html[data-window="widget"] #root {
   background: transparent;
   color: var(--text);
   font-size: 13px;
+  line-height: 1.4;
+  font-family: inherit;
+  padding: 0;
+  resize: none;
+  overflow-y: auto;
+  max-height: 110px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   outline: none;
 }
 
@@ -7246,7 +7269,14 @@ html[data-window="widget"] #root {
   background: var(--task-card-bg);
   color: var(--text);
   font-size: 14px;
+  line-height: 1.45;
+  font-family: inherit;
   padding: 10px 12px;
+  resize: none;
+  overflow-y: auto;
+  max-height: 110px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   outline: none;
 }
 

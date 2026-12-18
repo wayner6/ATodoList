@@ -221,9 +221,15 @@ const STARTUP_VIEW_OPTIONS: readonly {
   labelKey: MessageKey;
 }[] = [
   { value: "all", labelKey: "settings.startupView.all" },
+  { value: "important", labelKey: "settings.startupView.important" },
   { value: "calendar", labelKey: "settings.startupView.calendar" },
+  { value: "tags", labelKey: "settings.startupView.tags" },
   { value: "last", labelKey: "settings.startupView.last" },
 ];
+
+const IS_MACOS =
+  typeof navigator !== "undefined" &&
+  /Mac/i.test(navigator.platform || navigator.userAgent);
 
 const LANGUAGE_OPTIONS: readonly {
   value: LanguageSetting;
@@ -544,6 +550,54 @@ export function SettingsPage() {
               kind: "err",
               text: t("settings.importFailed", { err: String(err) }),
             });
+          })
+          .finally(() => setBusy(null));
+      },
+    });
+  };
+
+  const doDeleteBackup = (name: string) => {
+    confirmDelete({
+      title: t("backup.delete"),
+      message: t("backup.deleteConfirm", { name }),
+      confirmLabel: t("backup.delete"),
+      danger: true,
+      onConfirm: () => {
+        setBusy("delete-backup");
+        void api
+          .deleteBackup(name)
+          .then(() => {
+            setLocalBackups((prev) => prev.filter((item) => item.name !== name));
+            setMessage({ kind: "ok", text: t("backup.deleted", { name }) });
+          })
+          .catch((err) => {
+            setMessage({ kind: "err", text: String(err) });
+          })
+          .finally(() => setBusy(null));
+      },
+    });
+  };
+
+  const doClearBackups = () => {
+    if (localBackups.length === 0) return;
+    confirmDelete({
+      title: t("backup.clearAll"),
+      message: t("backup.clearAllConfirm", { count: localBackups.length }),
+      confirmLabel: t("backup.clearAll"),
+      danger: true,
+      onConfirm: () => {
+        setBusy("clear-backups");
+        void api
+          .clearBackups()
+          .then((removed) => {
+            setLocalBackups([]);
+            setMessage({
+              kind: "ok",
+              text: t("backup.cleared", { count: removed }),
+            });
+          })
+          .catch((err) => {
+            setMessage({ kind: "err", text: String(err) });
           })
           .finally(() => setBusy(null));
       },
@@ -963,6 +1017,8 @@ export function SettingsPage() {
                     id="startup-view-select"
                     value={
                       settings.startupView === "calendar" ||
+                      settings.startupView === "important" ||
+                      settings.startupView === "tags" ||
                       settings.startupView === "last"
                         ? settings.startupView
                         : "all"
@@ -1133,7 +1189,6 @@ export function SettingsPage() {
                         { value: "follow", label: t("widget.themeFollow") },
                         { value: "light", label: t("widget.themeLight") },
                         { value: "dark", label: t("widget.themeDark") },
-                        { value: "night", label: t("widget.themeNight") },
                       ]}
                       onChange={(v) =>
                         updateWidgetPrefs({
@@ -1171,25 +1226,27 @@ export function SettingsPage() {
                   updateSettings({ reminderEnabled: checked })
                 }
               />
-              <SettingRow
-                label={t("notifications.badgeLabel")}
-                htmlFor="app-badge-select"
-              >
-                <GlassSelect
-                  id="app-badge-select"
-                  value={settings.appBadgeMode}
-                  ariaLabel={t("notifications.badgeLabel")}
-                  options={APP_BADGE_OPTIONS.map((opt) => ({
-                    value: opt.value,
-                    label: t(opt.labelKey),
-                  }))}
-                  onChange={(v) =>
-                    updateSettings({
-                      appBadgeMode: v as AppBadgeMode,
-                    })
-                  }
-                />
-              </SettingRow>
+              {IS_MACOS ? (
+                <SettingRow
+                  label={t("notifications.badgeLabel")}
+                  htmlFor="app-badge-select"
+                >
+                  <GlassSelect
+                    id="app-badge-select"
+                    value={settings.appBadgeMode}
+                    ariaLabel={t("notifications.badgeLabel")}
+                    options={APP_BADGE_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: t(opt.labelKey),
+                    }))}
+                    onChange={(v) =>
+                      updateSettings({
+                        appBadgeMode: v as AppBadgeMode,
+                      })
+                    }
+                  />
+                </SettingRow>
+              ) : null}
             </SettingGroup>
           ) : null}
 
@@ -1343,12 +1400,27 @@ export function SettingsPage() {
                 </SettingRow>
 
                 <div className="backup-auto-section">
-                  <div className="backup-auto-head">{t("backup.autoTitle")}</div>
+                  <div className="backup-auto-head">
+                    <span>
+                      {t("backup.autoTitle")}
+                      {localBackups.length > 0 ? ` (${localBackups.length})` : ""}
+                    </span>
+                    {localBackups.length > 0 ? (
+                      <button
+                        type="button"
+                        className="settings-chip-btn danger"
+                        disabled={busy !== null}
+                        onClick={doClearBackups}
+                      >
+                        {t("backup.clearAll")}
+                      </button>
+                    ) : null}
+                  </div>
                   {localBackups.length === 0 ? (
                     <div className="backup-auto-empty">{t("backup.autoEmpty")}</div>
                   ) : (
                     <div className="backup-list">
-                      {localBackups.slice(0, 10).map((item) => (
+                      {localBackups.map((item) => (
                         <div key={item.name} className="backup-item">
                           <div className="backup-item-info">
                             <span className="backup-item-name">{item.name}</span>
@@ -1356,14 +1428,24 @@ export function SettingsPage() {
                               {(item.size / 1024).toFixed(1)} KB
                             </span>
                           </div>
-                          <button
-                            type="button"
-                            className="settings-chip-btn"
-                            disabled={busy !== null}
-                            onClick={() => doRestoreBackup(item.name)}
-                          >
-                            {t("backup.restore")}
-                          </button>
+                          <div className="backup-item-actions">
+                            <button
+                              type="button"
+                              className="settings-chip-btn"
+                              disabled={busy !== null}
+                              onClick={() => doRestoreBackup(item.name)}
+                            >
+                              {t("backup.restore")}
+                            </button>
+                            <button
+                              type="button"
+                              className="settings-chip-btn danger"
+                              disabled={busy !== null}
+                              onClick={() => doDeleteBackup(item.name)}
+                            >
+                              {t("backup.delete")}
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>

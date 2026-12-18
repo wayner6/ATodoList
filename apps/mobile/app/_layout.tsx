@@ -123,8 +123,12 @@ export default function RootLayout() {
           router.push("/list/smart:all");
           return;
         }
-        if (startup === "calendar") {
-          router.push("/list/smart:calendar");
+        if (
+          startup === "calendar" ||
+          startup === "important" ||
+          startup === "tags"
+        ) {
+          router.push(`/list/smart:${startup}`);
           return;
         }
         if (startup === "last" && st.db.settings.lastViewKey) {

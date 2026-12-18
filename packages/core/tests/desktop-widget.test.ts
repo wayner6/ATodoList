@@ -110,10 +110,13 @@ describe("Desktop widget settings normalization (#10)", () => {
     const night = new Date(2026, 0, 1, 22, 0, 0);
     const morning = new Date(2026, 0, 1, 9, 0, 0);
     expect(resolveDesktopWidgetTheme("follow", "light", night)).toBe("light");
+    expect(resolveDesktopWidgetTheme("follow", "dark", morning)).toBe("dark");
     expect(resolveDesktopWidgetTheme("light", "dark", night)).toBe("light");
     expect(resolveDesktopWidgetTheme("dark", "light", morning)).toBe("dark");
-    expect(resolveDesktopWidgetTheme("night", "light", night)).toBe("dark");
-    expect(resolveDesktopWidgetTheme("night", "light", morning)).toBe("light");
+    // Legacy "night" mode falls back to "follow" when normalized
+    expect(
+      normalizeDesktopWidgetSettings({ themeMode: "night" as never }).themeMode,
+    ).toBe("follow");
   });
 
   it("normalizeDb leaves desktopWidget undefined for legacy files and normalizes when present", () => {

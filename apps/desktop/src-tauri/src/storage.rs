@@ -266,8 +266,7 @@ pub fn list_backups(app: AppHandle) -> Result<Vec<BackupEntry>, String> {
     Ok(entries)
 }
 
-#[tauri::command]
-pub fn read_backup(app: AppHandle, name: String) -> Result<String, String> {
+fn validate_backup_name(name: &str) -> Result<&str, String> {
     let trimmed = name.trim();
     if trimmed.is_empty()
         || !trimmed.ends_with(".json")
@@ -277,9 +276,71 @@ pub fn read_backup(app: AppHandle, name: String) -> Result<String, String> {
     {
         return Err(msg("无效的备份文件名", "Invalid backup filename").to_string());
     }
+    Ok(trimmed)
+}
+
+fn delete_backup_in_dir(dir: &Path, name: &str) -> Result<(), String> {
+    let trimmed = validate_backup_name(name)?;
+    let path = dir.join("backups").join(trimmed);
+    if !path.exists() {
+        return Ok(());
+    }
+    fs::remove_file(&path).map_err(|e| {
+        format!(
+            "{}: {e}",
+            msg("删除备份文件失败", "Failed to delete backup")
+        )
+    })
+}
+
+fn clear_backups_in_dir(dir: &Path) -> Result<usize, String> {
+    let backups = dir.join("backups");
+    if !backups.exists() {
+        return Ok(0);
+    }
+    let rd = fs::read_dir(&backups)
+        .map_err(|e| format!("{}: {e}", msg("读取备份目录失败", "Failed to read backups")))?;
+    let mut removed = 0usize;
+    for entry in rd.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".json") {
+            continue;
+        }
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        fs::remove_file(entry.path()).map_err(|e| {
+            format!(
+                "{}: {e}",
+                msg("删除备份文件失败", "Failed to delete backup")
+            )
+        })?;
+        removed += 1;
+    }
+    Ok(removed)
+}
+
+#[tauri::command]
+pub fn read_backup(app: AppHandle, name: String) -> Result<String, String> {
+    let trimmed = validate_backup_name(&name)?;
     let path = data_dir(&app)?.join("backups").join(trimmed);
     fs::read_to_string(&path)
         .map_err(|e| format!("{}: {e}", msg("读取备份文件失败", "Failed to read backup")))
+}
+
+#[tauri::command]
+pub fn delete_backup(app: AppHandle, name: String) -> Result<(), String> {
+    let dir = data_dir(&app)?;
+    delete_backup_in_dir(&dir, &name)
+}
+
+#[tauri::command]
+pub fn clear_backups(app: AppHandle) -> Result<usize, String> {
+    let dir = data_dir(&app)?;
+    clear_backups_in_dir(&dir)
 }
 
 #[tauri::command]
@@ -595,6 +656,28 @@ mod tests {
                 "expected path to be rejected: {bad}"
             );
         }
+    }
+
+    #[test]
+    fn delete_and_clear_backups_reject_traversal_and_remove_json_files() {
+        let dir = TempDir::new("backups_clean");
+        let backups = dir.path().join("backups");
+        fs::create_dir_all(&backups).unwrap();
+        fs::write(backups.join("todo-2026-12-01.json"), "{}").unwrap();
+        fs::write(backups.join("todo-2026-12-02.json"), "{}").unwrap();
+        fs::write(backups.join("keep.txt"), "non-json").unwrap();
+
+        assert!(delete_backup_in_dir(dir.path(), "../todo-data.json").is_err());
+        assert!(delete_backup_in_dir(dir.path(), "keep.txt").is_err());
+
+        delete_backup_in_dir(dir.path(), "todo-2026-12-01.json").unwrap();
+        assert!(!backups.join("todo-2026-12-01.json").exists());
+        assert!(backups.join("todo-2026-12-02.json").exists());
+
+        let removed = clear_backups_in_dir(dir.path()).unwrap();
+        assert_eq!(removed, 1);
+        assert!(!backups.join("todo-2026-12-02.json").exists());
+        assert!(backups.join("keep.txt").exists());
     }
 
     #[test]

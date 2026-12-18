@@ -226,7 +226,12 @@ export default function App() {
     startupAppliedRef.current = true;
     const st = useStore.getState();
     const startup = st.db.settings.startupView ?? "all";
-    if (startup === "calendar" || startup === "all") {
+    if (
+      startup === "calendar" ||
+      startup === "all" ||
+      startup === "important" ||
+      startup === "tags"
+    ) {
       st.setView({ type: "smart", id: startup });
     } else if (startup === "myday" || startup === "planned") {
       st.setView({ type: "smart", id: "all" });
@@ -246,7 +251,9 @@ export default function App() {
           smartId === "planned" ||
           smartId === "calendar" ||
           smartId === "all" ||
-          smartId === "completed"
+          smartId === "tags" ||
+          smartId === "completed" ||
+          smartId === "trash"
         ) {
           st.setView({ type: "smart", id: smartId });
         }
@@ -809,9 +816,13 @@ export default function App() {
     });
   }, [ready, db, locale, db.settings.theme]);
 
-  // 同步任务栏 / Dock / 托盘应用角标计数
+  // 仅在 macOS 上同步程序坞（Dock）应用角标计数
   useEffect(() => {
     if (!ready) return;
+    const isMacOS =
+      typeof navigator !== "undefined" &&
+      /Mac/i.test(navigator.platform || navigator.userAgent);
+    if (!isMacOS) return;
     const syncBadge = () => {
       const count = computeAppBadgeCount(useStore.getState().db);
       void api.setAppBadge(count).catch((err) => {

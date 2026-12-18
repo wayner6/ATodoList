@@ -1079,6 +1079,7 @@ body {
 :root[data-font-size="small"] .task-row .task-title,
 :root[data-font-size="small"] .quick-add-trigger,
 :root[data-font-size="small"] .quick-add input,
+:root[data-font-size="small"] .quick-add textarea,
 :root[data-font-size="small"] .settings-row-title,
 :root[data-font-size="small"] .settings-nav-item { font-size: 12.5px; }
 :root[data-font-size="small"] .task-meta,
@@ -1091,6 +1092,7 @@ body {
 :root[data-font-size="large"] .task-row .task-title,
 :root[data-font-size="large"] .quick-add-trigger,
 :root[data-font-size="large"] .quick-add input,
+:root[data-font-size="large"] .quick-add textarea,
 :root[data-font-size="large"] .settings-row-title,
 :root[data-font-size="large"] .settings-nav-item { font-size: 16px; }
 :root[data-font-size="large"] .task-meta,
@@ -1714,10 +1716,32 @@ body {
 }
 
 .backup-auto-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 8px;
+}
+
+.backup-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.settings-chip-btn.danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--glass-card-border));
+}
+
+.settings-chip-btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 48%, transparent);
+  color: var(--danger);
 }
 
 .backup-auto-empty {
@@ -2152,8 +2176,12 @@ body {
 
 .widget-add-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+}
+
+.widget-add-row .widget-add-icon {
+  margin-top: 2px;
 }
 
 .widget-add-meta {

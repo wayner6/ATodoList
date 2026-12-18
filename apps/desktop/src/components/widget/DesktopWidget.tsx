@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -100,7 +101,6 @@ const THEME_MODES: DesktopWidgetThemeMode[] = [
   "follow",
   "light",
   "dark",
-  "night",
 ];
 
 const widgetLog = createLogger("desktop.widget");
@@ -137,6 +137,7 @@ export function DesktopWidget() {
   const [now, setNow] = useState(() => new Date());
   const [roomy, setRoomy] = useState(true);
   const shellRef = useRef<HTMLDivElement | null>(null);
+  const draftInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.window = "widget";
@@ -401,6 +402,13 @@ export function DesktopWidget() {
     setDraftListId(view.type === "list" ? view.id : DEFAULT_LIST_ID);
   }, [view]);
 
+  useLayoutEffect(() => {
+    const el = draftInputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 110)}px`;
+  }, [draft, mode, addExpanded]);
+
   useEffect(() => {
     if (!addExpanded) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -545,8 +553,6 @@ export function DesktopWidget() {
         return t("widget.themeLight", undefined, locale);
       case "dark":
         return t("widget.themeDark", undefined, locale);
-      case "night":
-        return t("widget.themeNight", undefined, locale);
       case "follow":
       default:
         return t("widget.themeFollow", undefined, locale);
@@ -1190,14 +1196,20 @@ export function DesktopWidget() {
 
       {mode === "quickadd" ? (
         <div className="widget-quickadd">
-          <input
+          <textarea
+            ref={draftInputRef}
+            rows={1}
             className="widget-quickadd-input"
             autoFocus
             value={draft}
             placeholder={t("widget.quickAddHint", undefined, locale)}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
                 e.preventDefault();
                 handleSubmit();
               } else if (e.key === "Escape") {
@@ -1218,7 +1230,9 @@ export function DesktopWidget() {
           <div className="widget-add-bar">
             <div className="widget-add-row">
               <PlusIcon size={15} className="widget-add-icon" />
-              <input
+              <textarea
+                ref={draftInputRef}
+                rows={1}
                 className="widget-add-input"
                 value={draft}
                 placeholder={
@@ -1230,7 +1244,11 @@ export function DesktopWidget() {
                 onClick={() => setAddExpanded(true)}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (
+                    e.key === "Enter" &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
                     e.preventDefault();
                     handleSubmit();
                   } else if (e.key === "Escape") {

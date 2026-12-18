@@ -67,7 +67,7 @@ export function QuickAdd({
   } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const ref = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
   const dueBtnRef = useRef<HTMLButtonElement>(null);
   const reminderBtnRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -93,6 +93,13 @@ export function QuickAdd({
     ref.current?.focus();
     if (nonce > 0) ref.current?.select();
   }, [editing, nonce]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [value, editing]);
 
   useLayoutEffect(() => {
     if (!openPicker) {
@@ -268,14 +275,19 @@ export function QuickAdd({
             ) : (
               <span className="checkbox add-task-checkbox" aria-hidden />
             )}
-            <input
+            <textarea
               ref={ref}
+              rows={1}
               value={value}
               placeholder={labelText}
               disabled={!effectiveListId}
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
                   e.preventDefault();
                   submit();
                 } else if (e.key === "Escape") {

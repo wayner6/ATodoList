@@ -153,7 +153,9 @@ const STARTUP_VIEW_OPTIONS: readonly {
   labelKey: MessageKey;
 }[] = [
   { value: "all", labelKey: "settings.startupView.all" },
+  { value: "important", labelKey: "settings.startupView.important" },
   { value: "calendar", labelKey: "settings.startupView.calendar" },
+  { value: "tags", labelKey: "settings.startupView.tags" },
   { value: "last", labelKey: "settings.startupView.last" },
 ];
 

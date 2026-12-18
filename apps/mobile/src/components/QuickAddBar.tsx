@@ -337,15 +337,18 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
           >
             <View style={styles.composerInputRow}>
               {quickKind === "event" ? (
-                <Calendar
-                  size={20}
-                  color={palette.textMuted}
-                  strokeWidth={1.7}
-                />
+                <View style={styles.composerLeadingIcon}>
+                  <Calendar
+                    size={20}
+                    color={palette.textMuted}
+                    strokeWidth={1.7}
+                  />
+                </View>
               ) : (
                 <View
                   style={[
                     styles.emptyCircle,
+                    styles.composerLeadingIcon,
                     { borderColor: palette.textMuted },
                   ]}
                 />
@@ -353,6 +356,8 @@ export const QuickAddBar = forwardRef<QuickAddBarHandle, QuickAddBarProps>(
               <TextInput
                 ref={quickInputRef}
                 editable={!anyPickerOpen}
+                multiline
+                textAlignVertical="top"
                 value={quickTitle}
                 onChangeText={setQuickTitle}
                 placeholder={
@@ -684,8 +689,11 @@ const styles = StyleSheet.create({
   },
   composerInputRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
+  },
+  composerLeadingIcon: {
+    marginTop: 4,
   },
   emptyCircle: {
     width: 24,
@@ -696,7 +704,9 @@ const styles = StyleSheet.create({
   composerInput: {
     flex: 1,
     fontSize: 17,
+    lineHeight: 23,
     paddingVertical: 4,
+    maxHeight: 120,
   },
   sendBtn: {
     width: 32,
